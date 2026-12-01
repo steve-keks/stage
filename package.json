@@ -6,6 +6,11 @@
   "type": "module",
   "description": "Stage — sheet music reader for practice and live performance",
   "author": "Stage",
+  "homepage": "https://github.com/steve-keks/stage",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/steve-keks/stage.git"
+  },
   "main": "electron/main.js",
   "scripts": {
     "assets": "node scripts/prepare-assets.mjs",
@@ -18,8 +23,8 @@
     "test": "vitest run",
     "test:e2e": "npm run build && playwright test",
     "icon": "electron build/render-icon.js --force-device-scale-factor=1",
-    "dist": "npm run build && electron-builder --win nsis",
-    "dist:portable": "npm run build && electron-builder --win portable"
+    "dist": "npm run build && electron-builder --win nsis --publish never",
+    "dist:portable": "npm run build && electron-builder --win portable --publish never"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "^1.2.3",

@@ -8,6 +8,28 @@ Everything is stored locally on the device; nothing is uploaded.
 It runs as an installable, offline-first **PWA** and as a **Windows desktop app**
 (Electron wrapper around the same build).
 
+## Install on Windows
+
+1. Download `Stage-Setup-<version>.exe` from the [Releases page](https://github.com/steve-keks/stage/releases),
+   or build it yourself (below): it is written to `release/`.
+2. Run it. The installer is not code-signed, so Windows SmartScreen warns: click **More info → Run anyway**.
+3. Choose the install folder; the installer adds Start menu and desktop shortcuts and an uninstaller.
+
+Stage starts in German; switch to English under *Einstellungen → Sprache*. Your library is stored in
+`%APPDATA%\Stage` and survives updates and uninstalling. An older *Notenapp* library on the same PC is
+offered for import on first start.
+
+### Build the installer yourself
+
+```powershell
+npm install
+node node_modules/electron/install.js
+npm run dist
+```
+
+The installer (`release/Stage-Setup-<version>.exe`, about 125 MB) is too large for git and is therefore
+not committed; publish it as a GitHub Release asset.
+
 ## Commands
 
 | Command | What it does |
