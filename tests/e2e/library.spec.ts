@@ -25,6 +25,7 @@ test('M1/M2: import PDFs, edit metadata, search and filter by tag', async ({ pag
 
   // list view + persisted after reload
   await page.getByTitle('List').click();
+  await expect(page.locator('.score-row')).toHaveCount(1); // list view (gig filter still on) once the setting is saved
   await page.reload();
   await expect(page.locator('.score-row')).toHaveCount(2);
 });

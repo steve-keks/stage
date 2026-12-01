@@ -26,6 +26,12 @@ First-time setup on a new machine: `npm install`, then
 `npm run assets` (run automatically by dev/build) copies pdf.js fonts/cmaps and the MediaPipe runtime
 into `public/` and downloads the face-landmarker model once.
 
+## User manual
+
+The in-app manual (**Help** in the top bar, F1, or Help → User manual on desktop) renders
+`src/help/manual.md`. It is a copy of the *Stage — User Manual* doc on claude.ai; when one changes,
+update the other. The reader diagram is redrawn there as inline SVG that follows the app theme.
+
 ## Structure
 
 ```

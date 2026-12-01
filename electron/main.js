@@ -142,6 +142,10 @@ if (!app.requestSingleInstanceLock()) {
       {
         label: 'Help',
         submenu: [{
+          label: 'User manual',
+          accelerator: 'F1',
+          click: () => send('go:/help'),
+        }, { type: 'separator' }, {
           label: `About ${APP_NAME}`,
           click: () => dialog.showMessageBox(win, {
             type: 'info',

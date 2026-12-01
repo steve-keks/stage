@@ -12,6 +12,7 @@ import { Setlists } from './views/Setlists';
 import { SetlistEditor } from './views/SetlistEditor';
 import { SettingsView } from './views/Settings';
 import { ScanDialog } from './views/ScanDialog';
+import { Help } from './views/Help';
 
 interface ImportApi {
   pickFiles: () => void;
@@ -109,6 +110,15 @@ export function App() {
     else if (action.startsWith('go:')) navigate(action.slice(3));
   }));
 
+  // F1 opens the user manual (browser/PWA; the desktop menu has its own accelerator)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'F1') { e.preventDefault(); navigate('/help'); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   // drag & drop anywhere (not in the reader)
   const inReader = route[0] === 'read';
   useEffect(() => {
@@ -148,6 +158,7 @@ export function App() {
   else if (view === 'setlists') content = <Setlists />;
   else if (view === 'setlist' && a) content = <SetlistEditor id={a} />;
   else if (view === 'settings') content = <SettingsView />;
+  else if (view === 'help') content = <Help />;
   else content = <Library />;
 
   const tab = view === 'setlist' ? 'setlists' : view || 'library';
@@ -162,6 +173,7 @@ export function App() {
             <a className={`tab${tab === 'setlists' ? ' active' : ''}`} href="#/setlists"><Icon name="setlist" /><span className="label">Setlists</span></a>
             <span className="spacer" />
             {busy && <span className="muted small-text" role="status">{busy}</span>}
+            <a className={`tab${tab === 'help' ? ' active' : ''}`} href="#/help" aria-label="Help" title="User manual (F1)"><Icon name="help" /><span className="label">Help</span></a>
             <a className={`tab${tab === 'settings' ? ' active' : ''}`} href="#/settings" aria-label="Settings"><Icon name="settings" /><span className="label">Settings</span></a>
           </nav>
           {content}
