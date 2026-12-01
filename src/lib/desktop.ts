@@ -9,6 +9,7 @@ export interface LegacyLibrary {
 export interface DesktopBridge {
   isDesktop: true;
   setKeepAwake(on: boolean): void;
+  setLanguage?(lang: 'en' | 'de'): void;
   onMenu(handler: (action: string) => void): () => void;
   legacyInfo(): Promise<LegacyInfo | null>;
   legacyLoad(): Promise<LegacyLibrary | null>;

@@ -110,6 +110,7 @@ export interface Settings {
     cooldownMs: number;
     invert: boolean;
   };
+  language: 'auto' | 'en' | 'de';
   librarySort: 'title' | 'composer' | 'lastPlayed' | 'added';
   libraryView: 'grid' | 'list';
 }

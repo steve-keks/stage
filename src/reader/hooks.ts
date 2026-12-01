@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Settings } from '../db/types';
 import { desktop } from '../lib/desktop';
+import { t } from '../i18n/i18n';
 import { anglesFromMatrix, GestureDetector, type FaceSample } from '../lib/gesture';
 import type { TurnAction } from '../lib/keys';
 
@@ -104,7 +105,7 @@ export function useFaceGesture(
       } catch (e) {
         if (stopped) return;
         const err = e as Error & { name?: string };
-        setError(err.name === 'NotAllowedError' ? 'Camera access was denied.' : `Face tracking unavailable: ${err.message}`);
+        setError(err.name === 'NotAllowedError' ? t('Camera access was denied.') : t('Face tracking unavailable: {msg}', { msg: err.message }));
         setStatus('error');
       }
     })();

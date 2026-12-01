@@ -104,58 +104,85 @@ if (!app.requestSingleInstanceLock()) {
 
   const send = (action) => win?.webContents.send('menu', action);
 
+  // menu texts; the renderer reports its language (setting or system) via 'set-language'
+  const MENU = {
+    en: {
+      file: 'File', import: 'Import PDFs…', scan: 'Scan with camera…', exportBackup: 'Export backup…', importBackup: 'Import backup…', exit: 'Exit',
+      go: 'Go', library: 'Library', setlists: 'Setlists', settings: 'Settings',
+      view: 'View', fullscreen: 'Full screen', zoomIn: 'Zoom in', zoomOut: 'Zoom out', actual: 'Actual size', reload: 'Reload',
+      help: 'Help', manual: 'User manual', about: `About ${APP_NAME}`,
+      aboutText: 'Sheet music reader for practice and live performance.\nYour library is stored locally on this computer.',
+    },
+    de: {
+      file: 'Datei', import: 'PDFs importieren …', scan: 'Mit Kamera scannen …', exportBackup: 'Sicherung exportieren …', importBackup: 'Sicherung importieren …', exit: 'Beenden',
+      go: 'Gehe zu', library: 'Bibliothek', setlists: 'Setlisten', settings: 'Einstellungen',
+      view: 'Ansicht', fullscreen: 'Vollbild', zoomIn: 'Vergrößern', zoomOut: 'Verkleinern', actual: 'Originalgröße', reload: 'Neu laden',
+      help: 'Hilfe', manual: 'Benutzerhandbuch', about: `Über ${APP_NAME}`,
+      aboutText: 'Notenleser für Probe und Auftritt.\nDeine Bibliothek wird lokal auf diesem Computer gespeichert.',
+    },
+  };
+  let menuLang = app.getLocale().toLowerCase().startsWith('de') ? 'de' : 'en';
+
   function buildMenu() {
+    const m = MENU[menuLang];
     Menu.setApplicationMenu(Menu.buildFromTemplate([
       {
-        label: 'File',
+        label: m.file,
         submenu: [
-          { label: 'Import PDFs…', accelerator: 'CmdOrCtrl+O', click: () => send('import') },
-          { label: 'Scan with camera…', click: () => send('scan') },
+          { label: m.import, accelerator: 'CmdOrCtrl+O', click: () => send('import') },
+          { label: m.scan, click: () => send('scan') },
           { type: 'separator' },
-          { label: 'Export backup…', accelerator: 'CmdOrCtrl+S', click: () => send('backup-export') },
-          { label: 'Import backup…', click: () => send('backup-import') },
+          { label: m.exportBackup, accelerator: 'CmdOrCtrl+S', click: () => send('backup-export') },
+          { label: m.importBackup, click: () => send('backup-import') },
           { type: 'separator' },
-          { role: 'quit', label: 'Exit' },
+          { role: 'quit', label: m.exit },
         ],
       },
       {
-        label: 'Go',
+        label: m.go,
         submenu: [
-          { label: 'Library', accelerator: 'CmdOrCtrl+1', click: () => send('go:/library') },
-          { label: 'Setlists', accelerator: 'CmdOrCtrl+2', click: () => send('go:/setlists') },
-          { label: 'Settings', accelerator: 'CmdOrCtrl+,', click: () => send('go:/settings') },
+          { label: m.library, accelerator: 'CmdOrCtrl+1', click: () => send('go:/library') },
+          { label: m.setlists, accelerator: 'CmdOrCtrl+2', click: () => send('go:/setlists') },
+          { label: m.settings, accelerator: 'CmdOrCtrl+,', click: () => send('go:/settings') },
         ],
       },
       {
-        label: 'View',
+        label: m.view,
         submenu: [
-          { role: 'togglefullscreen', label: 'Full screen', accelerator: 'F11' },
+          { role: 'togglefullscreen', label: m.fullscreen, accelerator: 'F11' },
           { type: 'separator' },
-          { role: 'zoomIn', label: 'Zoom in' },
-          { role: 'zoomOut', label: 'Zoom out' },
-          { role: 'resetZoom', label: 'Actual size' },
+          { role: 'zoomIn', label: m.zoomIn },
+          { role: 'zoomOut', label: m.zoomOut },
+          { role: 'resetZoom', label: m.actual },
           { type: 'separator' },
-          { role: 'reload', label: 'Reload' },
+          { role: 'reload', label: m.reload },
           ...(app.isPackaged ? [] : [{ role: 'toggleDevTools' }]),
         ],
       },
       {
-        label: 'Help',
+        label: m.help,
         submenu: [{
-          label: 'User manual',
+          label: m.manual,
           accelerator: 'F1',
           click: () => send('go:/help'),
         }, { type: 'separator' }, {
-          label: `About ${APP_NAME}`,
+          label: m.about,
           click: () => dialog.showMessageBox(win, {
             type: 'info',
             message: `${APP_NAME} ${app.getVersion()}`,
-            detail: 'Sheet music reader for practice and live performance.\nYour library is stored locally on this computer.',
+            detail: m.aboutText,
           }),
         }],
       },
     ]));
   }
+
+  ipcMain.on('set-language', (_e, lang) => {
+    const next = lang === 'de' ? 'de' : 'en';
+    if (next === menuLang) return;
+    menuLang = next;
+    buildMenu();
+  });
 
   function createWindow() {
     const state = loadState();

@@ -19,6 +19,7 @@ export const DEFAULT_SETTINGS: Settings = {
   stylusOnly: 'auto',
   showLinkHotspots: true,
   faceGesture: { enabled: false, gesture: 'turn', sensitivity: 0.5, cooldownMs: 1200, invert: false },
+  language: 'auto',
   librarySort: 'title',
   libraryView: 'grid',
 };

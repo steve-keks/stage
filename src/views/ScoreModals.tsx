@@ -6,6 +6,7 @@ import type { Score } from '../db/types';
 import { evictScoreDoc } from '../pdf/pdf';
 import { collectFacets, parseTags } from '../lib/search';
 import { Modal, useUi } from '../ui/ui';
+import { locale, t, tn } from '../i18n/i18n';
 
 const KEYS = ['C', 'G', 'D', 'A', 'E', 'B', 'F#', 'C#', 'F', 'Bb', 'Eb', 'Ab', 'Db', 'Gb',
   'Am', 'Em', 'Bm', 'F#m', 'C#m', 'G#m', 'Dm', 'Gm', 'Cm', 'Fm', 'Bbm', 'Ebm'];
@@ -43,9 +44,9 @@ export function ScoreMetaModal({ score, onClose }: { score: Score; onClose: () =
 
   const remove = async () => {
     const ok = await confirm({
-      title: `Delete “${score.title}”?`,
-      message: 'The PDF, its annotations and jump links will be deleted and it will be removed from all setlists. This cannot be undone.',
-      ok: 'Delete', danger: true,
+      title: t('Delete “{title}”?', { title: score.title }),
+      message: t('The PDF, its annotations and jump links will be deleted and it will be removed from all setlists. This cannot be undone.'),
+      ok: t('Delete'), danger: true,
     });
     if (!ok) return;
     evictScoreDoc(score.id);
@@ -54,24 +55,24 @@ export function ScoreMetaModal({ score, onClose }: { score: Score; onClose: () =
   };
 
   return (
-    <Modal title="Score details" onClose={onClose}>
+    <Modal title={t('Score details')} onClose={onClose}>
       <Datalists />
       <form onSubmit={(e) => { e.preventDefault(); save(); }} style={{ display: 'grid', gap: 12 }}>
-        <label className="field"><span>Title</span><input className="input" value={m.title} onChange={set('title')} required /></label>
+        <label className="field"><span>{t('Title')}</span><input className="input" value={m.title} onChange={set('title')} required /></label>
         <div className="grid-2">
-          <label className="field"><span>Composer</span><input className="input" list="dl-composers" value={m.composer} onChange={set('composer')} /></label>
-          <label className="field"><span>Genre</span><input className="input" list="dl-genres" value={m.genre} onChange={set('genre')} /></label>
-          <label className="field"><span>Key</span><input className="input" list="dl-keys" value={m.key} onChange={set('key')} /></label>
-          <label className="field"><span>Instrument</span><input className="input" list="dl-instruments" value={m.instrument} onChange={set('instrument')} /></label>
+          <label className="field"><span>{t('Composer')}</span><input className="input" list="dl-composers" value={m.composer} onChange={set('composer')} /></label>
+          <label className="field"><span>{t('Genre')}</span><input className="input" list="dl-genres" value={m.genre} onChange={set('genre')} /></label>
+          <label className="field"><span>{t('Key')}</span><input className="input" list="dl-keys" value={m.key} onChange={set('key')} /></label>
+          <label className="field"><span>{t('Instrument')}</span><input className="input" list="dl-instruments" value={m.instrument} onChange={set('instrument')} /></label>
         </div>
-        <label className="field"><span>Tags (comma separated)</span><input className="input" value={m.tags} onChange={set('tags')} placeholder="e.g. march, christmas, gig" /></label>
-        <label className="field"><span>Notes</span><textarea className="input" value={m.notes} onChange={set('notes')} /></label>
-        <p className="muted small-text" style={{ margin: 0 }}>{score.pageCount} page{score.pageCount > 1 ? 's' : ''} · added {new Date(score.createdAt).toLocaleDateString()}</p>
+        <label className="field"><span>{t('Tags (comma separated)')}</span><input className="input" value={m.tags} onChange={set('tags')} placeholder={t('e.g. march, christmas, gig')} /></label>
+        <label className="field"><span>{t('Notes')}</span><textarea className="input" value={m.notes} onChange={set('notes')} /></label>
+        <p className="muted small-text" style={{ margin: 0 }}>{tn(score.pageCount, '{n} page', '{n} pages')} · {t('added {date}', { date: new Date(score.createdAt).toLocaleDateString(locale()) })}</p>
         <div className="actions">
-          <button type="button" className="btn danger" onClick={remove}>Delete</button>
+          <button type="button" className="btn danger" onClick={remove}>{t('Delete')}</button>
           <span className="spacer" />
-          <button type="button" className="btn" onClick={onClose}>Cancel</button>
-          <button type="submit" className="btn primary">Save</button>
+          <button type="button" className="btn" onClick={onClose}>{t('Cancel')}</button>
+          <button type="submit" className="btn primary">{t('Save')}</button>
         </div>
       </form>
     </Modal>
@@ -91,20 +92,20 @@ export function BulkEditModal({ ids, onClose, onDone }: { ids: string[]; onClose
   };
 
   return (
-    <Modal title={`Edit ${ids.length} score${ids.length > 1 ? 's' : ''}`} onClose={onClose}>
+    <Modal title={tn(ids.length, 'Edit {n} score', 'Edit {n} scores')} onClose={onClose}>
       <Datalists />
-      <p className="muted" style={{ margin: 0 }}>Only filled-in fields are changed.</p>
+      <p className="muted" style={{ margin: 0 }}>{t('Only filled-in fields are changed.')}</p>
       <div className="grid-2">
-        <label className="field"><span>Composer</span><input className="input" list="dl-composers" value={f.composer} onChange={set('composer')} /></label>
-        <label className="field"><span>Genre</span><input className="input" list="dl-genres" value={f.genre} onChange={set('genre')} /></label>
-        <label className="field"><span>Key</span><input className="input" list="dl-keys" value={f.key} onChange={set('key')} /></label>
-        <label className="field"><span>Instrument</span><input className="input" list="dl-instruments" value={f.instrument} onChange={set('instrument')} /></label>
-        <label className="field"><span>Add tags</span><input className="input" value={f.addTags} onChange={set('addTags')} placeholder="comma separated" /></label>
-        <label className="field"><span>Remove tags</span><input className="input" value={f.removeTags} onChange={set('removeTags')} placeholder="comma separated" /></label>
+        <label className="field"><span>{t('Composer')}</span><input className="input" list="dl-composers" value={f.composer} onChange={set('composer')} /></label>
+        <label className="field"><span>{t('Genre')}</span><input className="input" list="dl-genres" value={f.genre} onChange={set('genre')} /></label>
+        <label className="field"><span>{t('Key')}</span><input className="input" list="dl-keys" value={f.key} onChange={set('key')} /></label>
+        <label className="field"><span>{t('Instrument')}</span><input className="input" list="dl-instruments" value={f.instrument} onChange={set('instrument')} /></label>
+        <label className="field"><span>{t('Add tags')}</span><input className="input" value={f.addTags} onChange={set('addTags')} placeholder={t('comma separated')} /></label>
+        <label className="field"><span>{t('Remove tags')}</span><input className="input" value={f.removeTags} onChange={set('removeTags')} placeholder={t('comma separated')} /></label>
       </div>
       <div className="actions">
-        <button className="btn" onClick={onClose}>Cancel</button>
-        <button className="btn primary" onClick={apply}>Apply</button>
+        <button className="btn" onClick={onClose}>{t('Cancel')}</button>
+        <button className="btn primary" onClick={apply}>{t('Apply')}</button>
       </div>
     </Modal>
   );
@@ -120,24 +121,24 @@ export function AddToSetlistModal({ scoreIds, onClose, onDone }: { scoreIds: str
     if (!sl) return;
     sl = { ...sl, entries: [...sl.entries, ...scoreIds.map(newEntry)] };
     await saveSetlist(sl);
-    toast(`Added ${scoreIds.length} score(s) to “${sl.name}”`);
+    toast(tn(scoreIds.length, 'Added {n} score to “{name}”', 'Added {n} scores to “{name}”').replace('{name}', sl.name));
     onClose();
     onDone?.();
   };
 
   return (
-    <Modal title="Add to setlist" onClose={onClose}>
+    <Modal title={t('Add to setlist')} onClose={onClose}>
       <div className="jump-list" style={{ display: 'grid', gap: 6 }}>
         {setlists.map((sl) => (
           <button key={sl.id} className="btn" style={{ justifyContent: 'space-between' }} onClick={() => add(sl.id)}>
             <span>{sl.name}</span><span className="muted">{sl.entries.length}</span>
           </button>
         ))}
-        {!setlists.length && <p className="muted" style={{ margin: 0 }}>No setlists yet.</p>}
+        {!setlists.length && <p className="muted" style={{ margin: 0 }}>{t('No setlists yet.')}</p>}
       </div>
       <form className="row" onSubmit={(e) => { e.preventDefault(); if (name.trim()) add(null); }}>
-        <input className="input" style={{ flex: 1 }} placeholder="New setlist name" value={name} onChange={(e) => setName(e.target.value)} />
-        <button className="btn primary" type="submit" disabled={!name.trim()}>Create &amp; add</button>
+        <input className="input" style={{ flex: 1 }} placeholder={t('New setlist name')} value={name} onChange={(e) => setName(e.target.value)} />
+        <button className="btn primary" type="submit" disabled={!name.trim()}>{t('Create & add')}</button>
       </form>
     </Modal>
   );

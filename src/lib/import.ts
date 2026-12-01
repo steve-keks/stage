@@ -1,13 +1,14 @@
 import { db, newId } from '../db/db';
 import type { Score } from '../db/types';
 import { inspectPdf } from '../pdf/pdf';
+import { t } from '../i18n/i18n';
 
 export function titleFromFilename(name: string): string {
   return name
     .replace(/\.pdf$/i, '')
     .replace(/[_]+/g, ' ')
     .replace(/\s+/g, ' ')
-    .trim() || 'Untitled';
+    .trim() || t('Untitled');
 }
 
 export function isPdfBytes(buf: ArrayBuffer) {
@@ -30,7 +31,7 @@ export async function importPdfs(
   for (const src of sources) {
     try {
       const buf = await src.data.arrayBuffer();
-      if (!isPdfBytes(buf)) throw new Error('not a PDF file');
+      if (!isPdfBytes(buf)) throw new Error(t('not a PDF file'));
       const info = await inspectPdf(buf);
       const now = Date.now();
       const score: Score = {

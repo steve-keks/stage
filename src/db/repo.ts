@@ -1,4 +1,5 @@
 import { db, newId } from './db';
+import { t } from '../i18n/i18n';
 import type { Annotation, JumpLink, Layer, Score, Setlist, SetlistEntry } from './types';
 
 // ---------------- scores ----------------
@@ -56,7 +57,7 @@ export async function markPlayed(scoreId: string) {
 
 export async function createSetlist(name: string): Promise<Setlist> {
   const now = Date.now();
-  const sl: Setlist = { id: newId(), name: name.trim() || 'New setlist', entries: [], createdAt: now, updatedAt: now };
+  const sl: Setlist = { id: newId(), name: name.trim() || t('New setlist'), entries: [], createdAt: now, updatedAt: now };
   await db.setlists.add(sl);
   return sl;
 }
@@ -72,7 +73,7 @@ export async function duplicateSetlist(id: string): Promise<Setlist | undefined>
   const copy: Setlist = {
     ...sl,
     id: newId(),
-    name: `${sl.name} (copy)`,
+    name: t('{name} (copy)', { name: sl.name }),
     entries: sl.entries.map((e) => ({ ...e, id: newId() })),
     createdAt: now,
     updatedAt: now,
@@ -103,7 +104,7 @@ export const LAYER_COLORS = ['#1f5fbf', '#c0392b', '#2e8b57', '#8e44ad', '#d3540
 export async function ensureDefaultLayer(scoreId: string): Promise<Layer[]> {
   const layers = await db.layers.where('scoreId').equals(scoreId).sortBy('order');
   if (layers.length) return layers;
-  const layer: Layer = { id: newId(), scoreId, name: 'Default', visible: true, color: LAYER_COLORS[0], order: 0 };
+  const layer: Layer = { id: newId(), scoreId, name: t('Default'), visible: true, color: LAYER_COLORS[0], order: 0 };
   await db.layers.add(layer);
   return [layer];
 }
@@ -113,7 +114,7 @@ export async function addLayer(scoreId: string, name: string): Promise<Layer> {
   const layer: Layer = {
     id: newId(),
     scoreId,
-    name: name.trim() || `Layer ${existing.length + 1}`,
+    name: name.trim() || t('Layer {n}', { n: existing.length + 1 }),
     visible: true,
     color: LAYER_COLORS[existing.length % LAYER_COLORS.length],
     order: existing.length,

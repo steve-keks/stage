@@ -11,6 +11,7 @@ import {
 } from '../lib/navigation';
 import { navigate, replaceRoute } from '../router';
 import { Icon } from '../ui/Icon';
+import { t } from '../i18n/i18n';
 import type { EditApi, TextRequest, Tool } from './editState';
 import { useFaceGesture, useWakeLock } from './hooks';
 import { PageOverlay } from './PageOverlay';
@@ -237,10 +238,10 @@ export function Reader({ kind, id, entry: initialEntry = 0 }: { kind: 'score' | 
     setLinkSource: (s) => { setLinkSource(s); setSelectedLink(null); setEditMsg(null); },
     pickTarget: (scoreId, pageIndex, y) => {
       if (!linkSource) return;
-      if (scoreId !== linkSource.scoreId) { setEditMsg('The destination must be in the same score.'); return; }
+      if (scoreId !== linkSource.scoreId) { setEditMsg(t('The destination must be in the same score.')); return; }
       const link: JumpLink = {
         id: newId(), scoreId, source: { pageIndex: linkSource.pageIndex, rect: linkSource.rect },
-        target: { pageIndex, y }, label: `Jump to page ${pageIndex + 1}`, auto: false, createdAt: Date.now(),
+        target: { pageIndex, y }, label: t('Jump to page {n}', { n: pageIndex + 1 }), auto: false, createdAt: Date.now(),
       };
       run({ redo: () => saveLink(link), undo: () => deleteLink(link.id) });
       setLinkSource(null);
@@ -280,11 +281,11 @@ export function Reader({ kind, id, entry: initialEntry = 0 }: { kind: 'score' | 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       // only text entry blocks the pedal; a focused button/switch must never swallow a page turn
-      const t = e.target as HTMLElement | null;
-      const typing = !!t && (t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable
-        || (t.tagName === 'INPUT' && !['checkbox', 'radio', 'button', 'range', 'color'].includes((t as HTMLInputElement).type)));
+      const el = e.target as HTMLElement | null;
+      const typing = !!el && (el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable
+        || (el.tagName === 'INPUT' && !['checkbox', 'radio', 'button', 'range', 'color'].includes((el as HTMLInputElement).type)));
       if (typing) return;
-      if (t && t !== document.body && actionForKey(settings.pedalKeyMap, e.key)) t.blur?.();
+      if (el && el !== document.body && actionForKey(settings.pedalKeyMap, e.key)) el.blur?.();
       if (e.key === 'Escape') {
         if (cropOpen) return;
         if (panel) setPanel(null);
@@ -358,8 +359,8 @@ export function Reader({ kind, id, entry: initialEntry = 0 }: { kind: 'score' | 
   if (!queue.length || !pos || !current || !score) {
     return (
       <div className="reader" style={{ alignItems: 'center', justifyContent: 'center', gap: 16 }}>
-        <p>{kind === 'setlist' ? 'This setlist has no scores yet.' : 'Score not found.'}</p>
-        <button className="btn" onClick={exit}><Icon name="back" />Back</button>
+        <p>{kind === 'setlist' ? t('This setlist has no scores yet.') : t('Score not found.')}</p>
+        <button className="btn" onClick={exit}><Icon name="back" />{t('Back')}</button>
       </div>
     );
   }
@@ -375,8 +376,8 @@ export function Reader({ kind, id, entry: initialEntry = 0 }: { kind: 'score' | 
   );
 
   const pageLabel = mode === 'scroll'
-    ? `p. ${pos.step + 1} / ${score.pageCount}`
-    : `p. ${[...view.pages].sort((a, b) => a - b).map((p) => p + 1).join('–')} / ${score.pageCount}`;
+    ? t('p. {p} / {n}', { p: pos.step + 1, n: score.pageCount })
+    : t('p. {p} / {n}', { p: [...view.pages].sort((a, b) => a - b).map((p) => p + 1).join('–'), n: score.pageCount });
   const progress = queue.length > 1 ? `${pos.entry + 1}/${queue.length}` : '';
   const stageStyle: React.CSSProperties = editMode ? { position: 'absolute', inset: `${EDIT_TOP}px 0 ${EDIT_BOTTOM}px 0` } : { position: 'absolute', inset: 0 };
 
@@ -426,36 +427,36 @@ export function Reader({ kind, id, entry: initialEntry = 0 }: { kind: 'score' | 
         </div>
       )}
       {face.status !== 'off' && face.status !== 'error' && (
-        <div className="camera-on" role="status">Camera on{face.status === 'calibrating' || face.status === 'starting' ? ' · look at the screen' : ''}</div>
+        <div className="camera-on" role="status">{t('Camera on')}{face.status === 'calibrating' || face.status === 'starting' ? ` · ${t('look at the screen')}` : ''}</div>
       )}
       {returnStack.length > 0 && !editMode && (
         <button className="return-btn" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()} onClick={returnBack}>
-          <Icon name="return" />Return{returnStack.length > 1 ? ` (${returnStack.length})` : ''}
+          <Icon name="return" />{t('Return')}{returnStack.length > 1 ? ` (${returnStack.length})` : ''}
         </button>
       )}
 
       {showBars && (
         <div className="rbar top" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}>
           {editMode
-            ? <button className="btn active" onClick={leaveEdit}><Icon name="check" />Done</button>
-            : <button className="btn icon" aria-label="Close" title="Close (Esc)" onClick={exit}><Icon name="back" /></button>}
+            ? <button className="btn active" onClick={leaveEdit}><Icon name="check" />{t('Done')}</button>
+            : <button className="btn icon" aria-label={t('Close')} title={t('Close (Esc)')} onClick={exit}><Icon name="back" /></button>}
           <div className="title">
             <b>{score.title}</b>
-            <small>{[progress && `Piece ${progress}`, score.composer, pageLabel, current.note].filter(Boolean).join(' · ')}</small>
+            <small>{[progress && t('Piece {p}', { p: progress }), score.composer, pageLabel, current.note].filter(Boolean).join(' · ')}</small>
           </div>
           {editMode && <>
-            <button className="btn icon" aria-label="Previous page" onClick={prev}><Icon name="prev" /></button>
-            <button className="btn icon" aria-label="Next page" onClick={next}><Icon name="next" /></button>
+            <button className="btn icon" aria-label={t('Previous page')} onClick={prev}><Icon name="prev" /></button>
+            <button className="btn icon" aria-label={t('Next page')} onClick={next}><Icon name="next" /></button>
           </>}
           {!editMode && queue.length > 1 && (
             <button className={`btn${panel === 'jump' ? ' active' : ''}`} onClick={() => setPanel(panel === 'jump' ? null : 'jump')}>
               <Icon name="setlist" /><span>{pos.entry + 1}/{queue.length}</span>
             </button>
           )}
-          {!editMode && <button className={`btn icon${panel === 'display' ? ' active' : ''}`} aria-label="Display options" title="Display options"
+          {!editMode && <button className={`btn icon${panel === 'display' ? ' active' : ''}`} aria-label={t('Display options')} title={t('Display options')}
             onClick={() => setPanel(panel === 'display' ? null : 'display')}><Icon name="display" /></button>}
-          {!editMode && <button className="btn" aria-label="Annotate" onClick={() => { setEditMode(true); setPanel(null); setControls(true); }}><Icon name="edit" /><span>Annotate</span></button>}
-          <button className="btn icon" aria-label="Full screen" title="Full screen" onClick={() => {
+          {!editMode && <button className="btn" aria-label={t('Annotate')} onClick={() => { setEditMode(true); setPanel(null); setControls(true); }}><Icon name="edit" /><span>{t('Annotate')}</span></button>}
+          <button className="btn icon" aria-label={t('Full screen')} title={t('Full screen')} onClick={() => {
             if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => {});
           }}><Icon name="fullscreen" /></button>
         </div>
@@ -463,11 +464,11 @@ export function Reader({ kind, id, entry: initialEntry = 0 }: { kind: 'score' | 
 
       {controls && !editMode && (
         <div className="rbar bottom" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}>
-          {queue.length > 1 && <button className="btn icon" aria-label="Previous piece" disabled={pos.entry === 0} onClick={() => jumpToEntry(pos.entry - 1)}><Icon name="first" /></button>}
-          <button className="btn icon" aria-label="Previous page" onClick={prev}><Icon name="prev" /></button>
+          {queue.length > 1 && <button className="btn icon" aria-label={t('Previous piece')} disabled={pos.entry === 0} onClick={() => jumpToEntry(pos.entry - 1)}><Icon name="first" /></button>}
+          <button className="btn icon" aria-label={t('Previous page')} onClick={prev}><Icon name="prev" /></button>
           <span style={{ minWidth: 110, textAlign: 'center' }}>{pageLabel}</span>
-          <button className="btn icon" aria-label="Next page" onClick={next}><Icon name="next" /></button>
-          {queue.length > 1 && <button className="btn icon" aria-label="Next piece" disabled={pos.entry === queue.length - 1} onClick={() => jumpToEntry(pos.entry + 1)}><Icon name="last" /></button>}
+          <button className="btn icon" aria-label={t('Next page')} onClick={next}><Icon name="next" /></button>
+          {queue.length > 1 && <button className="btn icon" aria-label={t('Next piece')} disabled={pos.entry === queue.length - 1} onClick={() => jumpToEntry(pos.entry + 1)}><Icon name="last" /></button>}
         </div>
       )}
 
@@ -493,14 +494,14 @@ export function Reader({ kind, id, entry: initialEntry = 0 }: { kind: 'score' | 
 
       {editMode && (linkSource || selectedLink || editMsg) && (
         <div className="edit-banner" role="status" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}>
-          {linkSource && <><span>{editMsg ?? 'Now turn to the destination and tap where the jump should land.'}</span>
-            <button className="btn" onClick={() => { setLinkSource(null); setEditMsg(null); }}>Cancel</button></>}
+          {linkSource && <><span>{editMsg ?? t('Now turn to the destination and tap where the jump should land.')}</span>
+            <button className="btn" onClick={() => { setLinkSource(null); setEditMsg(null); }}>{t('Cancel')}</button></>}
           {!linkSource && selectedLink && <>
             <span>{selectedLink.label}</span>
             <button className="btn" onClick={() => { const l = selectedLink; run({ redo: () => deleteLink(l.id), undo: () => saveLink(l) }); setSelectedLink(null); }}>
-              <Icon name="trash" size={16} />Delete
+              <Icon name="trash" size={16} />{t('Delete')}
             </button>
-            <button className="btn" onClick={() => setSelectedLink(null)}>Done</button>
+            <button className="btn" onClick={() => setSelectedLink(null)}>{t('Done')}</button>
           </>}
           {!linkSource && !selectedLink && editMsg && <span>{editMsg}</span>}
         </div>

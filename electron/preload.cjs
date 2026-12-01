@@ -4,6 +4,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('stageDesktop', {
   isDesktop: true,
   setKeepAwake: (on) => ipcRenderer.send('keep-awake', !!on),
+  setLanguage: (lang) => ipcRenderer.send('set-language', lang === 'de' ? 'de' : 'en'),
   onMenu: (handler) => {
     const listener = (_e, action) => handler(String(action));
     ipcRenderer.on('menu', listener);

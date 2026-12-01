@@ -10,6 +10,7 @@ export default defineConfig({
   use: {
     baseURL: 'http://localhost:4174/',
     channel: 'msedge',
+    locale: 'en-US', // language "Automatic" follows the browser; the German spec overrides this
     viewport: { width: 1200, height: 860 },
     acceptDownloads: true,
   },

@@ -4,6 +4,7 @@ import { downloadBlob, exportBackup, importBackup } from './lib/backup';
 import { desktop } from './lib/desktop';
 import { importInbox, importPdfs, type ImportSource } from './lib/import';
 import { navigate, useRoute } from './router';
+import { resolveLang, setLang, t, tn, useLang } from './i18n/i18n';
 import { Icon } from './ui/Icon';
 import { useUi } from './ui/ui';
 import { Library } from './views/Library';
@@ -28,12 +29,21 @@ export const useImport = () => useContext(ImportCtx)!;
 export function App() {
   const route = useRoute();
   const settings = useSettings();
+  const lang = useLang();
   const { toast, confirm } = useUi();
   const fileRef = useRef<HTMLInputElement>(null);
   const backupRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const [scanOpen, setScanOpen] = useState(false);
+
+  // language: the setting, or the system language; the desktop menu follows
+  useEffect(() => {
+    const l = resolveLang(settings.language);
+    setLang(l);
+    document.documentElement.lang = l;
+    desktop?.setLanguage?.(l);
+  }, [settings.language]);
 
   // dark UI whenever night mode is on
   useEffect(() => {
@@ -42,10 +52,10 @@ export function App() {
 
   const importFiles = useCallback(async (sources: ImportSource[]) => {
     if (!sources.length) return;
-    setBusy(`Importing 0 / ${sources.length}…`);
+    setBusy(t('Importing {d} / {n}…', { d: 0, n: sources.length }));
     try {
-      const res = await importPdfs(sources, {}, (d, t) => setBusy(`Importing ${d} / ${t}…`));
-      if (res.imported.length) toast(`Imported ${res.imported.length} score${res.imported.length > 1 ? 's' : ''}`);
+      const res = await importPdfs(sources, {}, (d, n) => setBusy(t('Importing {d} / {n}…', { d, n })));
+      if (res.imported.length) toast(tn(res.imported.length, 'Imported {n} score', 'Imported {n} scores'));
       for (const f of res.failed) toast(`${f.name}: ${f.reason}`, { error: true, ms: 6000 });
     } finally {
       setBusy(null);
@@ -53,12 +63,12 @@ export function App() {
   }, [toast]);
 
   const exportLibrary = useCallback(async () => {
-    setBusy('Creating backup…');
+    setBusy(t('Creating backup…'));
     try {
       const blob = await exportBackup();
       downloadBlob(blob, `Stage-Backup-${new Date().toISOString().slice(0, 10)}.zip`);
     } catch (e) {
-      toast(`Backup failed: ${(e as Error).message}`, { error: true });
+      toast(t('Backup failed: {msg}', { msg: (e as Error).message }), { error: true });
     } finally {
       setBusy(null);
     }
@@ -66,17 +76,17 @@ export function App() {
 
   const restoreBackup = async (file: File) => {
     const replace = await confirm({
-      title: 'Import backup',
+      title: t('Import backup'),
       message: <>
-        <p><b>Merge</b> adds the backup's scores and setlists to your library (items that already exist are updated).</p>
-        <p><b>Replace</b> deletes your current library first. This cannot be undone.</p>
+        <p>{t("Merge adds the backup's scores and setlists to your library (items that already exist are updated).")}</p>
+        <p>{t('Replace deletes your current library first. This cannot be undone.')}</p>
       </>,
-      ok: 'Replace library', danger: true, cancel: 'Merge instead',
+      ok: t('Replace library'), danger: true, cancel: t('Merge instead'),
     });
-    setBusy('Restoring backup…');
+    setBusy(t('Restoring backup…'));
     try {
       const r = await importBackup(file, replace ? 'replace' : 'merge');
-      toast(`Restored ${r.scores} scores and ${r.setlists} setlists`);
+      toast(t('Restored {s} scores and {l} setlists', { s: r.scores, l: r.setlists }));
     } catch (e) {
       toast((e as Error).message, { error: true, ms: 6000 });
     } finally {
@@ -96,7 +106,7 @@ export function App() {
   // files shared into the PWA (Web Share Target) land in the inbox
   useEffect(() => {
     importInbox().then((r) => {
-      if (r?.imported.length) toast(`Imported ${r.imported.length} shared score(s)`);
+      if (r?.imported.length) toast(tn(r.imported.length, 'Imported {n} score', 'Imported {n} scores'));
     });
     if (location.search.includes('share')) history.replaceState(null, '', location.pathname + location.hash);
   }, [toast]);
@@ -167,14 +177,14 @@ export function App() {
     <ImportCtx.Provider value={api}>
       {!inReader && (
         <div className="shell">
-          <nav className="topnav" aria-label="Main">
+          <nav className="topnav" aria-label={t('Main')} data-lang={lang}>
             <div className="brand"><img src="icons/icon-192.png" alt="" /><span>Stage</span></div>
-            <a className={`tab${tab === 'library' ? ' active' : ''}`} href="#/library"><Icon name="library" /><span className="label">Library</span></a>
-            <a className={`tab${tab === 'setlists' ? ' active' : ''}`} href="#/setlists"><Icon name="setlist" /><span className="label">Setlists</span></a>
+            <a className={`tab${tab === 'library' ? ' active' : ''}`} href="#/library"><Icon name="library" /><span className="label">{t('Library')}</span></a>
+            <a className={`tab${tab === 'setlists' ? ' active' : ''}`} href="#/setlists"><Icon name="setlist" /><span className="label">{t('Setlists')}</span></a>
             <span className="spacer" />
             {busy && <span className="muted small-text" role="status">{busy}</span>}
-            <a className={`tab${tab === 'help' ? ' active' : ''}`} href="#/help" aria-label="Help" title="User manual (F1)"><Icon name="help" /><span className="label">Help</span></a>
-            <a className={`tab${tab === 'settings' ? ' active' : ''}`} href="#/settings" aria-label="Settings"><Icon name="settings" /><span className="label">Settings</span></a>
+            <a className={`tab${tab === 'help' ? ' active' : ''}`} href="#/help" aria-label={t('Help')} title={t('User manual (F1)')}><Icon name="help" /><span className="label">{t('Help')}</span></a>
+            <a className={`tab${tab === 'settings' ? ' active' : ''}`} href="#/settings" aria-label={t('Settings')}><Icon name="settings" /><span className="label">{t('Settings')}</span></a>
           </nav>
           {content}
         </div>
@@ -194,7 +204,7 @@ export function App() {
           if (f) restoreBackup(f);
         }} />
       {scanOpen && <ScanDialog onClose={() => setScanOpen(false)} />}
-      {dragging && <div className="drop-overlay">Drop PDFs to import</div>}
+      {dragging && <div className="drop-overlay">{t('Drop PDFs to import')}</div>}
     </ImportCtx.Provider>
   );
 }

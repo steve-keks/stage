@@ -6,6 +6,7 @@ import type { Score, Setlist, SetlistEntry } from '../db/types';
 import { filterScores, EMPTY_FILTER, sortScores } from '../lib/search';
 import { navigate } from '../router';
 import { Icon } from '../ui/Icon';
+import { t, tn } from '../i18n/i18n';
 
 export function SetlistEditor({ id }: { id: string }) {
   const stored = useLiveQuery(() => db.setlists.get(id).then((s) => s ?? null), [id]);
@@ -26,7 +27,7 @@ export function SetlistEditor({ id }: { id: string }) {
   );
 
   if (stored === undefined || !scores) return <main className="page" />;
-  if (stored === null) return <main className="page"><p>Setlist not found. <a href="#/setlists">Back</a></p></main>;
+  if (stored === null) return <main className="page"><p>{t('Setlist not found.')} <a href="#/setlists">{t('Back')}</a></p></main>;
   if (!sl) return <main className="page" />;
 
   const update = (next: Setlist) => { setSl(next); saveSetlist(next); };
@@ -73,22 +74,22 @@ export function SetlistEditor({ id }: { id: string }) {
   return (
     <main className="page">
       <div className="row" style={{ marginBottom: 12 }}>
-        <button className="btn ghost" onClick={() => navigate('/setlists')}><Icon name="back" />Setlists</button>
+        <button className="btn ghost" onClick={() => navigate('/setlists')}><Icon name="back" />{t('Setlists')}</button>
       </div>
       <div className="row" style={{ marginBottom: 16 }}>
-        <input className="input" style={{ flex: '1 1 260px', fontSize: '1.3rem', fontWeight: 700 }} aria-label="Setlist name"
+        <input className="input" style={{ flex: '1 1 260px', fontSize: '1.3rem', fontWeight: 700 }} aria-label={t('Setlist name')}
           value={sl.name} onChange={(e) => update({ ...sl, name: e.target.value })} />
-        <button className="btn primary" disabled={!sl.entries.length} onClick={() => navigate(`/read/setlist/${sl.id}/0`)}><Icon name="play" />Play</button>
+        <button className="btn primary" disabled={!sl.entries.length} onClick={() => navigate(`/read/setlist/${sl.id}/0`)}><Icon name="play" />{t('Play')}</button>
       </div>
 
       <div className="editor-cols">
-        <section aria-label="Running order">
+        <section aria-label={t('Running order')}>
           <div className="row" style={{ marginBottom: 8 }}>
-            <h2 style={{ margin: 0 }}>Running order</h2>
+            <h2 style={{ margin: 0 }}>{t('Running order')}</h2>
             <span className="spacer" />
-            <span className="muted">{sl.entries.length} piece(s)</span>
+            <span className="muted">{tn(sl.entries.length, '{n} piece', '{n} pieces')}</span>
           </div>
-          {sl.entries.length === 0 && <div className="card empty">Add scores from the library →</div>}
+          {sl.entries.length === 0 && <div className="card empty">{t('Add scores from the library →')}</div>}
           <div className="entries" ref={listRef}>
             {sl.entries.map((e, i) => (
               <EntryRow key={e.id} index={i} entry={e} score={byId.get(e.scoreId)}
@@ -102,9 +103,9 @@ export function SetlistEditor({ id }: { id: string }) {
           </div>
         </section>
 
-        <section aria-label="Add from library">
-          <h2>Add from library</h2>
-          <input className="input" type="search" placeholder="Search…" aria-label="Search library" value={query}
+        <section aria-label={t('Add from library')}>
+          <h2>{t('Add from library')}</h2>
+          <input className="input" type="search" placeholder={t('Search…')} aria-label={t('Search library')} value={query}
             onChange={(e) => setQuery(e.target.value)} style={{ marginBottom: 8 }} />
           <div className="picker">
             {picker.map((s) => {
@@ -114,13 +115,13 @@ export function SetlistEditor({ id }: { id: string }) {
                   onKeyDown={(ev) => { if (ev.key === 'Enter') setEntries([...sl.entries, newEntry(s.id)]); }}>
                   <div className="info">
                     <div className="t">{s.title}</div>
-                    <div className="c">{[s.composer, count ? `✓ ${count}× in setlist` : ''].filter(Boolean).join(' · ') || ' '}</div>
+                    <div className="c">{[s.composer, count ? t('✓ {n}× in setlist', { n: count }) : ''].filter(Boolean).join(' · ') || ' '}</div>
                   </div>
-                  <span className="btn small" aria-hidden><Icon name="plus" size={16} />Add</span>
+                  <span className="btn small" aria-hidden><Icon name="plus" size={16} />{t('Add')}</span>
                 </div>
               );
             })}
-            {!picker.length && <div className="empty">{scores.length ? 'No matches.' : 'Your library is empty.'}</div>}
+            {!picker.length && <div className="empty">{scores.length ? t('No matches.') : t('Your library is empty.')}</div>}
           </div>
         </section>
       </div>
@@ -136,33 +137,33 @@ function EntryRow({ index, entry, score, dragging, dy, onHandleDown, onHandleMov
   const [open, setOpen] = useState(!!(entry.note || entry.startPage));
   return (
     <div className={`entry${dragging ? ' dragging' : ''}`} style={dragging ? { transform: `translateY(${dy}px)` } : undefined} data-testid="setlist-entry">
-      <div className="handle" aria-label="Drag to reorder" onPointerDown={onHandleDown} onPointerMove={onHandleMove}
+      <div className="handle" aria-label={t('Drag to reorder')} onPointerDown={onHandleDown} onPointerMove={onHandleMove}
         onPointerUp={onHandleUp} onPointerCancel={onHandleUp}><Icon name="drag" /></div>
       <span className="num">{index + 1}</span>
       <div style={{ minWidth: 0 }}>
-        <div style={{ fontWeight: 650, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{score?.title ?? '(missing score)'}</div>
+        <div style={{ fontWeight: 650, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{score?.title ?? t('(missing score)')}</div>
         <div className="muted small-text">
-          {[score?.composer, entry.startPage ? `starts p. ${entry.startPage + 1}` : '', entry.note].filter(Boolean).join(' · ') || ' '}
+          {[score?.composer, entry.startPage ? t('starts p. {n}', { n: entry.startPage + 1 }) : '', entry.note].filter(Boolean).join(' · ') || ' '}
         </div>
         {open && (
           <div className="details">
             <label className="row" style={{ gap: 4 }}>
-              <span className="small-text muted">Start page</span>
+              <span className="small-text muted">{t('Start page')}</span>
               <input className="input" type="number" min={1} max={score?.pageCount ?? 999} style={{ width: 80 }}
                 value={(entry.startPage ?? 0) + 1}
                 onChange={(e) => onPatch({ startPage: Math.max(0, Math.min((score?.pageCount ?? 1) - 1, (Number(e.target.value) || 1) - 1)) || undefined })} />
             </label>
-            <input className="input" style={{ flex: 1, minWidth: 160 }} placeholder="Note, e.g. “capo 2”, “skip intro”"
-              value={entry.note ?? ''} onChange={(e) => onPatch({ note: e.target.value || undefined })} aria-label="Entry note" />
+            <input className="input" style={{ flex: 1, minWidth: 160 }} placeholder={t('Note, e.g. “capo 2”, “skip intro”')}
+              value={entry.note ?? ''} onChange={(e) => onPatch({ note: e.target.value || undefined })} aria-label={t('Entry note')} />
           </div>
         )}
       </div>
       <div className="row" style={{ gap: 2, flexWrap: 'nowrap' }}>
-        <button className="btn small icon ghost" aria-label="Move up" onClick={() => onMove(-1)}><Icon name="prev" size={16} /></button>
-        <button className="btn small icon ghost" aria-label="Move down" onClick={() => onMove(1)}><Icon name="next" size={16} /></button>
-        <button className={`btn small icon ghost${open ? ' active' : ''}`} aria-label="Start page and note" onClick={() => setOpen(!open)}><Icon name="more" size={16} /></button>
-        <button className="btn small icon ghost" aria-label="Play from here" onClick={onPlay}><Icon name="play" size={16} /></button>
-        <button className="btn small icon ghost danger" aria-label="Remove from setlist" onClick={onRemove}><Icon name="close" size={16} /></button>
+        <button className="btn small icon ghost" aria-label={t('Move up')} onClick={() => onMove(-1)}><Icon name="prev" size={16} /></button>
+        <button className="btn small icon ghost" aria-label={t('Move down')} onClick={() => onMove(1)}><Icon name="next" size={16} /></button>
+        <button className={`btn small icon ghost${open ? ' active' : ''}`} aria-label={t('Start page and note')} onClick={() => setOpen(!open)}><Icon name="more" size={16} /></button>
+        <button className="btn small icon ghost" aria-label={t('Play from here')} onClick={onPlay}><Icon name="play" size={16} /></button>
+        <button className="btn small icon ghost danger" aria-label={t('Remove from setlist')} onClick={onRemove}><Icon name="close" size={16} /></button>
       </div>
     </div>
   );

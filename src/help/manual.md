@@ -10,9 +10,14 @@ Start Stage from its desktop or Start menu shortcut. It opens on your **Library*
 | --- | --- |
 | Library | Import, find and organise your scores |
 | Setlists | Put scores in concert order and play them one after another |
-| Settings | Pedal keys, touch gestures, display defaults, face gestures, backup |
+| Help | This manual |
+| Settings | Language, pedal keys, touch gestures, display defaults, face gestures, backup |
 
 Opening a score switches to the **reader**, a full-screen view for playing. Press Esc or the back arrow to return. This manual is also built into the app: click Help in the top bar or press F1.
+
+### Language
+
+Stage is available in English and German. Under **Settings → Language** choose **Automatic** (the language of your system), **Deutsch** or **English**. The change applies immediately, including the menu and this manual.
 
 ### Bringing over your old Notenapp library
 

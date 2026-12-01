@@ -174,7 +174,7 @@ textarea.input { min-height: 80px; resize: vertical; }
   position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 30;
   display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center;
   padding: 10px 14px; border-radius: 16px; background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow);
-  max-width: calc(100% - 32px);
+  width: max-content; max-width: calc(100% - 32px);
 }
 
 .drop-overlay {

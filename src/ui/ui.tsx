@@ -1,3 +1,4 @@
+import { t } from '../i18n/i18n';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 
 // ---------------- Modal ----------------
@@ -54,8 +55,8 @@ export function UiProvider({ children }: { children: ReactNode }) {
         <Modal title={pending.title} onClose={() => close(false)}>
           <div>{pending.message}</div>
           <div className="actions">
-            {pending.cancel !== null && <button className="btn" data-close onClick={() => close(false)}>{pending.cancel ?? 'Cancel'}</button>}
-            <button className={`btn primary${pending.danger ? ' danger' : ''}`} onClick={() => close(true)}>{pending.ok ?? 'OK'}</button>
+            {pending.cancel !== null && <button className="btn" data-close onClick={() => close(false)}>{pending.cancel ?? t('Cancel')}</button>}
+            <button className={`btn primary${pending.danger ? ' danger' : ''}`} onClick={() => close(true)}>{pending.ok ?? t('OK')}</button>
           </div>
         </Modal>
       )}

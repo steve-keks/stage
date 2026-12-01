@@ -1,4 +1,5 @@
 import type { Settings } from '../db/types';
+import { t } from '../i18n/i18n';
 
 export type TurnAction = 'next' | 'prev';
 
@@ -26,7 +27,7 @@ const LABELS: Record<string, string> = {
   PageDown: 'Page Down', PageUp: 'Page Up', Enter: 'Enter', Backspace: 'Backspace',
   MediaTrackNext: 'Media Next', MediaTrackPrevious: 'Media Prev', AudioVolumeUp: 'Volume +', AudioVolumeDown: 'Volume −',
 };
-export const keyLabel = (k: string) => LABELS[k] ?? (k.length === 1 ? k.toUpperCase() : k);
+export const keyLabel = (k: string) => (LABELS[k] ? t(LABELS[k]) : k.length === 1 ? k.toUpperCase() : k);
 
 /** Keys we never let the learn mode capture, so the user can still escape. */
 export const RESERVED_KEYS = new Set(['Escape', 'Tab', 'Shift', 'Control', 'Alt', 'Meta']);

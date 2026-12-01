@@ -1,6 +1,7 @@
 // Single-file backup: a zip with manifest.json + the original PDFs + thumbnails.
 import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from 'fflate';
 import { db } from '../db/db';
+import { t } from '../i18n/i18n';
 import type { Annotation, JumpLink, Layer, Score, Settings, Setlist } from '../db/types';
 
 export const BACKUP_FORMAT = 'stage-backup';
@@ -40,13 +41,13 @@ export function unpackBackup(zip: Uint8Array): BackupContents {
   try {
     files = unzipSync(zip);
   } catch {
-    throw new Error('This file is not a Stage backup (not a zip archive).');
+    throw new Error(t('This file is not a Stage backup (not a zip archive).'));
   }
   const raw = files['manifest.json'];
-  if (!raw) throw new Error('This file is not a Stage backup (manifest.json missing).');
+  if (!raw) throw new Error(t('This file is not a Stage backup (manifest.json missing).'));
   const manifest = JSON.parse(strFromU8(raw)) as BackupManifest;
-  if (manifest.format !== BACKUP_FORMAT) throw new Error('This file is not a Stage backup.');
-  if (manifest.version > BACKUP_VERSION) throw new Error('This backup was made by a newer version of Stage.');
+  if (manifest.format !== BACKUP_FORMAT) throw new Error(t('This file is not a Stage backup.'));
+  if (manifest.version > BACKUP_VERSION) throw new Error(t('This backup was made by a newer version of Stage.'));
   const pdfs: Record<string, Uint8Array> = {};
   const thumbs: Record<string, Uint8Array> = {};
   for (const [name, bytes] of Object.entries(files)) {
@@ -56,7 +57,7 @@ export function unpackBackup(zip: Uint8Array): BackupContents {
     if (m) thumbs[m[1]] = bytes;
   }
   const missing = manifest.scores.filter((s) => !pdfs[s.pdfBlobId]);
-  if (missing.length) throw new Error(`Backup is incomplete: ${missing.length} PDF(s) missing.`);
+  if (missing.length) throw new Error(t('Backup is incomplete: {n} PDF(s) missing.', { n: missing.length }));
   return { manifest, pdfs, thumbs };
 }
 
