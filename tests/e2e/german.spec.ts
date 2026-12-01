@@ -1,11 +1,22 @@
 import { expect, test } from '@playwright/test';
 import { importPdfs } from './helpers';
 
+test('German is the default, even on an English system', async ({ page }) => {
+  // the suite's browser locale is en-US
+  await page.goto('./#/library');
+  await expect(page.getByRole('heading', { name: 'Bibliothek' })).toBeVisible();
+  await page.getByRole('link', { name: 'Einstellungen' }).click();
+  await expect(page.getByRole('radio', { name: 'Deutsch' })).toHaveAttribute('aria-checked', 'true');
+  // "Automatic" then follows the English system
+  await page.getByRole('radio', { name: 'Automatisch' }).click();
+  await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
+});
+
+test.describe('on a German system', () => {
 test.use({ locale: 'de-DE' });
 
-test('German: automatic language, translated screens, reader and manual', async ({ page }) => {
+test('German: translated screens, reader and manual', async ({ page }) => {
   await page.goto('./#/library');
-  // "Automatic" picks German from the browser
   await expect(page.getByRole('heading', { name: 'Bibliothek' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Setlisten' })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'de');
@@ -44,4 +55,5 @@ test('German: automatic language, translated screens, reader and manual', async 
   await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
   await page.getByRole('radio', { name: 'Deutsch' }).click();
   await expect(page.getByRole('heading', { name: 'Einstellungen', exact: true })).toBeVisible();
+});
 });

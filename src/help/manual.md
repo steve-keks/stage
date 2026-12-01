@@ -17,7 +17,7 @@ Opening a score switches to the **reader**, a full-screen view for playing. Pres
 
 ### Language
 
-Stage is available in English and German. Under **Settings → Language** choose **Automatic** (the language of your system), **Deutsch** or **English**. The change applies immediately, including the menu and this manual.
+Stage is available in English and German and starts in German. Under **Settings → Language** choose **Automatic** (the language of your system), **Deutsch** or **English**. The change applies immediately, including the menu and this manual.
 
 ### Bringing over your old Notenapp library
 

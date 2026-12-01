@@ -10,7 +10,10 @@ export async function importPdfs(page: Page, files: { name: string; pages: numbe
   await expect(page.getByTestId('score-card')).toHaveCount(before + files.length, { timeout: 20_000 });
 }
 
+/** Fresh app switched to English (German is the default; these specs use English labels). */
 export async function freshApp(page: Page) {
+  await page.goto('./#/settings');
+  await page.getByRole('radio', { name: 'English' }).click();
   await page.goto('./#/library');
   await expect(page.getByRole('heading', { name: 'Library' })).toBeVisible();
 }

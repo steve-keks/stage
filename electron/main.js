@@ -121,7 +121,7 @@ if (!app.requestSingleInstanceLock()) {
       aboutText: 'Notenleser für Probe und Auftritt.\nDeine Bibliothek wird lokal auf diesem Computer gespeichert.',
     },
   };
-  let menuLang = app.getLocale().toLowerCase().startsWith('de') ? 'de' : 'en';
+  let menuLang = 'de'; // default language; the renderer reports changes via 'set-language'
 
   function buildMenu() {
     const m = MENU[menuLang];

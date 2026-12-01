@@ -11,7 +11,8 @@ export function systemLang(): Lang {
   return l.toLowerCase().startsWith('de') ? 'de' : 'en';
 }
 
-let current: Lang = systemLang();
+// German is the default (matches DEFAULT_SETTINGS.language); avoids an English flash before settings load
+let current: Lang = 'de';
 const listeners = new Set<() => void>();
 
 export function setLang(l: Lang) {

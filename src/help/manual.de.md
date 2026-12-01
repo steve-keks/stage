@@ -17,7 +17,7 @@ Wenn du ein Stück öffnest, wechselt Stage in die **Notenansicht**, eine Vollbi
 
 ### Sprache
 
-Stage gibt es auf Deutsch und Englisch. Unter **Einstellungen → Sprache** wählst du **Automatisch** (Sprache deines Systems), **Deutsch** oder **English**. Die Umstellung gilt sofort, auch für das Menü und dieses Handbuch.
+Stage gibt es auf Deutsch und Englisch und startet auf Deutsch. Unter **Einstellungen → Sprache** wählst du **Automatisch** (Sprache deines Systems), **Deutsch** oder **English**. Die Umstellung gilt sofort, auch für das Menü und dieses Handbuch.
 
 ### Deine alte Notenapp-Bibliothek übernehmen
 
