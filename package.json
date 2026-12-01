@@ -1,0 +1,64 @@
+{
+  "name": "notenapp",
+  "productName": "Notenapp",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Sheet music library with concert setlists and a page-turning viewer",
+  "author": "Notenapp",
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "electron .",
+    "serve": "node server.js",
+    "icon": "electron build/render-icon.js --force-device-scale-factor=1",
+    "dist": "electron-builder --win nsis",
+    "dist:portable": "electron-builder --win portable"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "multer": "^2.5.0",
+    "pdfjs-dist": "^4.10.38"
+  },
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "de.notenapp.desktop",
+    "productName": "Notenapp",
+    "copyright": "Notenapp",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "server.js",
+      "electron/**",
+      "public/**",
+      "build/icon.png",
+      "package.json",
+      "!node_modules/pdfjs-dist/legacy/**",
+      "!node_modules/pdfjs-dist/web/**",
+      "!node_modules/pdfjs-dist/types/**",
+      "!node_modules/pdfjs-dist/image_decoders/**",
+      "!node_modules/pdfjs-dist/**/*.map"
+    ],
+    "win": {
+      "icon": "build/icon.png",
+      "target": ["nsis"]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Notenapp",
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "Notenapp-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "Notenapp-Portable-${version}.${ext}"
+    }
+  }
+}
