@@ -1,0 +1,169 @@
+import { useLiveQuery } from 'dexie-react-hooks';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { db } from '../db/db';
+import { moveItem, newEntry, saveSetlist } from '../db/repo';
+import type { Score, Setlist, SetlistEntry } from '../db/types';
+import { filterScores, EMPTY_FILTER, sortScores } from '../lib/search';
+import { navigate } from '../router';
+import { Icon } from '../ui/Icon';
+
+export function SetlistEditor({ id }: { id: string }) {
+  const stored = useLiveQuery(() => db.setlists.get(id).then((s) => s ?? null), [id]);
+  const scores = useLiveQuery(() => db.scores.toArray(), []);
+  const [sl, setSl] = useState<Setlist | null>(null);
+  const [query, setQuery] = useState('');
+  const [drag, setDrag] = useState<{ index: number; dy: number } | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const dragRef = useRef<{ index: number; startY: number } | null>(null);
+
+  // take the stored setlist once; afterwards local state is the source of truth
+  useEffect(() => { if (stored && !sl) setSl(stored); }, [stored, sl]);
+
+  const byId = useMemo(() => new Map((scores ?? []).map((s) => [s.id, s])), [scores]);
+  const picker = useMemo(
+    () => sortScores(filterScores(scores ?? [], { ...EMPTY_FILTER, query }), 'title'),
+    [scores, query],
+  );
+
+  if (stored === undefined || !scores) return <main className="page" />;
+  if (stored === null) return <main className="page"><p>Setlist not found. <a href="#/setlists">Back</a></p></main>;
+  if (!sl) return <main className="page" />;
+
+  const update = (next: Setlist) => { setSl(next); saveSetlist(next); };
+  const setEntries = (entries: SetlistEntry[]) => update({ ...sl, entries });
+  const patchEntry = (i: number, patch: Partial<SetlistEntry>) =>
+    setEntries(sl.entries.map((e, j) => (j === i ? { ...e, ...patch } : e)));
+
+  // ---- pointer-based drag reorder (works with mouse, touch and pen) ----
+  const rowHeight = (i: number) => {
+    const el = listRef.current?.children[i] as HTMLElement | undefined;
+    return (el?.offsetHeight ?? 60) + 6;
+  };
+  const onHandleDown = (i: number) => (e: React.PointerEvent) => {
+    e.preventDefault();
+    (e.target as HTMLElement).setPointerCapture(e.pointerId);
+    dragRef.current = { index: i, startY: e.clientY };
+    setDrag({ index: i, dy: 0 });
+  };
+  const onHandleMove = (e: React.PointerEvent) => {
+    const d = dragRef.current;
+    if (!d) return;
+    let dy = e.clientY - d.startY;
+    let entries = sl.entries;
+    if (dy > rowHeight(d.index + 1) / 2 && d.index < entries.length - 1) {
+      const h = rowHeight(d.index + 1);
+      entries = moveItem(entries, d.index, d.index + 1);
+      d.index++; d.startY += h; dy -= h;
+      setSl({ ...sl, entries });
+    } else if (dy < -rowHeight(d.index - 1) / 2 && d.index > 0) {
+      const h = rowHeight(d.index - 1);
+      entries = moveItem(entries, d.index, d.index - 1);
+      d.index--; d.startY -= h; dy += h;
+      setSl({ ...sl, entries });
+    }
+    setDrag({ index: d.index, dy });
+  };
+  const onHandleUp = () => {
+    if (!dragRef.current) return;
+    dragRef.current = null;
+    setDrag(null);
+    saveSetlist(sl);
+  };
+
+  return (
+    <main className="page">
+      <div className="row" style={{ marginBottom: 12 }}>
+        <button className="btn ghost" onClick={() => navigate('/setlists')}><Icon name="back" />Setlists</button>
+      </div>
+      <div className="row" style={{ marginBottom: 16 }}>
+        <input className="input" style={{ flex: '1 1 260px', fontSize: '1.3rem', fontWeight: 700 }} aria-label="Setlist name"
+          value={sl.name} onChange={(e) => update({ ...sl, name: e.target.value })} />
+        <button className="btn primary" disabled={!sl.entries.length} onClick={() => navigate(`/read/setlist/${sl.id}/0`)}><Icon name="play" />Play</button>
+      </div>
+
+      <div className="editor-cols">
+        <section aria-label="Running order">
+          <div className="row" style={{ marginBottom: 8 }}>
+            <h2 style={{ margin: 0 }}>Running order</h2>
+            <span className="spacer" />
+            <span className="muted">{sl.entries.length} piece(s)</span>
+          </div>
+          {sl.entries.length === 0 && <div className="card empty">Add scores from the library →</div>}
+          <div className="entries" ref={listRef}>
+            {sl.entries.map((e, i) => (
+              <EntryRow key={e.id} index={i} entry={e} score={byId.get(e.scoreId)}
+                dragging={drag?.index === i} dy={drag?.index === i ? drag.dy : 0}
+                onHandleDown={onHandleDown(i)} onHandleMove={onHandleMove} onHandleUp={onHandleUp}
+                onMove={(d) => setEntries(moveItem(sl.entries, i, i + d))}
+                onRemove={() => setEntries(sl.entries.filter((_, j) => j !== i))}
+                onPatch={(p) => patchEntry(i, p)}
+                onPlay={() => navigate(`/read/setlist/${sl.id}/${i}`)} />
+            ))}
+          </div>
+        </section>
+
+        <section aria-label="Add from library">
+          <h2>Add from library</h2>
+          <input className="input" type="search" placeholder="Search…" aria-label="Search library" value={query}
+            onChange={(e) => setQuery(e.target.value)} style={{ marginBottom: 8 }} />
+          <div className="picker">
+            {picker.map((s) => {
+              const count = sl.entries.filter((e) => e.scoreId === s.id).length;
+              return (
+                <div key={s.id} className="score-row" onClick={() => setEntries([...sl.entries, newEntry(s.id)])} role="button" tabIndex={0}
+                  onKeyDown={(ev) => { if (ev.key === 'Enter') setEntries([...sl.entries, newEntry(s.id)]); }}>
+                  <div className="info">
+                    <div className="t">{s.title}</div>
+                    <div className="c">{[s.composer, count ? `✓ ${count}× in setlist` : ''].filter(Boolean).join(' · ') || ' '}</div>
+                  </div>
+                  <span className="btn small" aria-hidden><Icon name="plus" size={16} />Add</span>
+                </div>
+              );
+            })}
+            {!picker.length && <div className="empty">{scores.length ? 'No matches.' : 'Your library is empty.'}</div>}
+          </div>
+        </section>
+      </div>
+    </main>
+  );
+}
+
+function EntryRow({ index, entry, score, dragging, dy, onHandleDown, onHandleMove, onHandleUp, onMove, onRemove, onPatch, onPlay }: {
+  index: number; entry: SetlistEntry; score: Score | undefined; dragging: boolean; dy: number;
+  onHandleDown: (e: React.PointerEvent) => void; onHandleMove: (e: React.PointerEvent) => void; onHandleUp: () => void;
+  onMove: (d: number) => void; onRemove: () => void; onPatch: (p: Partial<SetlistEntry>) => void; onPlay: () => void;
+}) {
+  const [open, setOpen] = useState(!!(entry.note || entry.startPage));
+  return (
+    <div className={`entry${dragging ? ' dragging' : ''}`} style={dragging ? { transform: `translateY(${dy}px)` } : undefined} data-testid="setlist-entry">
+      <div className="handle" aria-label="Drag to reorder" onPointerDown={onHandleDown} onPointerMove={onHandleMove}
+        onPointerUp={onHandleUp} onPointerCancel={onHandleUp}><Icon name="drag" /></div>
+      <span className="num">{index + 1}</span>
+      <div style={{ minWidth: 0 }}>
+        <div style={{ fontWeight: 650, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{score?.title ?? '(missing score)'}</div>
+        <div className="muted small-text">
+          {[score?.composer, entry.startPage ? `starts p. ${entry.startPage + 1}` : '', entry.note].filter(Boolean).join(' · ') || ' '}
+        </div>
+        {open && (
+          <div className="details">
+            <label className="row" style={{ gap: 4 }}>
+              <span className="small-text muted">Start page</span>
+              <input className="input" type="number" min={1} max={score?.pageCount ?? 999} style={{ width: 80 }}
+                value={(entry.startPage ?? 0) + 1}
+                onChange={(e) => onPatch({ startPage: Math.max(0, Math.min((score?.pageCount ?? 1) - 1, (Number(e.target.value) || 1) - 1)) || undefined })} />
+            </label>
+            <input className="input" style={{ flex: 1, minWidth: 160 }} placeholder="Note, e.g. “capo 2”, “skip intro”"
+              value={entry.note ?? ''} onChange={(e) => onPatch({ note: e.target.value || undefined })} aria-label="Entry note" />
+          </div>
+        )}
+      </div>
+      <div className="row" style={{ gap: 2, flexWrap: 'nowrap' }}>
+        <button className="btn small icon ghost" aria-label="Move up" onClick={() => onMove(-1)}><Icon name="prev" size={16} /></button>
+        <button className="btn small icon ghost" aria-label="Move down" onClick={() => onMove(1)}><Icon name="next" size={16} /></button>
+        <button className={`btn small icon ghost${open ? ' active' : ''}`} aria-label="Start page and note" onClick={() => setOpen(!open)}><Icon name="more" size={16} /></button>
+        <button className="btn small icon ghost" aria-label="Play from here" onClick={onPlay}><Icon name="play" size={16} /></button>
+        <button className="btn small icon ghost danger" aria-label="Remove from setlist" onClick={onRemove}><Icon name="close" size={16} /></button>
+      </div>
+    </div>
+  );
+}

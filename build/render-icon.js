@@ -18,6 +18,7 @@ app.whenReady().then(async () => {
   await new Promise((r) => setTimeout(r, 300));
   const img = await win.webContents.capturePage({ x: 0, y: 0, width: 512, height: 512 });
   fs.writeFileSync(path.join(dir, 'icon.png'), img.resize({ width: 512, height: 512 }).toPNG());
+  fs.writeFileSync(path.join(dir, 'icon-192.png'), img.resize({ width: 192, height: 192, quality: 'best' }).toPNG());
   console.log('wrote build/icon.png', img.getSize());
   app.quit();
 });

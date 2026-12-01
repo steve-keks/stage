@@ -1,22 +1,85 @@
-import { app, BrowserWindow, Menu, dialog, shell, screen } from 'electron';
+import { app, BrowserWindow, Menu, dialog, ipcMain, powerSaveBlocker, protocol, screen, session } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
-import { startServer } from '../server.js';
 
-const APP_NAME = 'Notenapp';
-const PREFERRED_PORT = 47813; // fixed port keeps per-origin settings (localStorage) stable between launches
+const APP_NAME = 'Stage';
+const DEV = process.argv.includes('--dev');
+const DEV_URL = 'http://localhost:5173/';
+const ROOT = path.join(import.meta.dirname, '..');
+const DIST = path.join(ROOT, 'dist');
+const APP_URL = 'app://stage/';
 
 app.setName(APP_NAME);
+// isolated profile for automated tests
+if (process.env.STAGE_USER_DATA) app.setPath('userData', process.env.STAGE_USER_DATA);
 if (process.platform === 'win32') app.setAppUserModelId('de.notenapp.desktop');
 
-// Only one instance: a second launch just focuses the existing window.
+// A privileged custom scheme gives the app a stable, secure origin, so the
+// IndexedDB library survives restarts (a localhost port could change).
+protocol.registerSchemesAsPrivileged([
+  { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } },
+]);
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css',
+  '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml',
+  '.ico': 'image/x-icon', '.wasm': 'application/wasm', '.bcmap': 'application/octet-stream', '.pfb': 'application/octet-stream',
+  '.ttf': 'font/ttf', '.task': 'application/octet-stream', '.map': 'application/json',
+};
+
+function serveApp(request) {
+  const url = new URL(request.url);
+  let rel = decodeURIComponent(url.pathname).replace(/^\/+/, '');
+  let file = path.normalize(path.join(DIST, rel || 'index.html'));
+  if (!file.startsWith(DIST) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) file = path.join(DIST, 'index.html');
+  const body = fs.readFileSync(file);
+  return new Response(body, { headers: { 'content-type': MIME[path.extname(file).toLowerCase()] ?? 'application/octet-stream' } });
+}
+
+// ---------------- old Notenapp library (one-time migration) ----------------
+const legacyDir = () => process.env.STAGE_LEGACY_DIR || path.join(app.getPath('appData'), 'Notenapp', 'library');
+const legacyMarker = () => path.join(app.getPath('userData'), 'legacy-migrated.json');
+
+function readLegacy() {
+  if (fs.existsSync(legacyMarker())) return null;
+  const file = path.join(legacyDir(), 'library.json');
+  if (!fs.existsSync(file)) return null;
+  try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return null; }
+}
+
+ipcMain.handle('legacy-info', () => {
+  const lib = readLegacy();
+  return lib && lib.pieces?.length ? { pieces: lib.pieces.length, concerts: lib.concerts?.length ?? 0 } : null;
+});
+ipcMain.handle('legacy-load', () => {
+  const lib = readLegacy();
+  if (!lib) return null;
+  const pieces = lib.pieces.map((p) => {
+    try {
+      const buf = fs.readFileSync(path.join(legacyDir(), 'pdfs', p.filename));
+      return { id: p.id, title: p.title, composer: p.composer ?? '', originalName: p.originalName ?? '', pdf: buf };
+    } catch { return null; }
+  }).filter(Boolean);
+  return { pieces, concerts: lib.concerts ?? [] };
+});
+ipcMain.handle('legacy-done', () => {
+  fs.mkdirSync(app.getPath('userData'), { recursive: true });
+  fs.writeFileSync(legacyMarker(), JSON.stringify({ at: new Date().toISOString() }));
+});
+
+// ---------------- keep awake ----------------
+let blockerId = null;
+ipcMain.on('keep-awake', (_e, on) => {
+  if (on && blockerId === null) blockerId = powerSaveBlocker.start('prevent-display-sleep');
+  if (!on && blockerId !== null) { powerSaveBlocker.stop(blockerId); blockerId = null; }
+});
+
+// ---------------- window ----------------
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   let win = null;
-  let baseUrl = null;
-  const dataDir = path.join(app.getPath('userData'), 'library');
-  const stateFile = path.join(app.getPath('userData'), 'window-state.json');
+  const stateFile = () => path.join(app.getPath('userData'), 'window-state.json');
 
   app.on('second-instance', () => {
     if (!win) return;
@@ -24,115 +87,33 @@ if (!app.requestSingleInstanceLock()) {
     win.focus();
   });
 
-  // ---------- window state ----------
-  function loadWindowState() {
+  const loadState = () => {
     try {
-      const s = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
-      const visible = screen.getAllDisplays().some((d) => {
-        const a = d.workArea;
-        return s.x < a.x + a.width && s.x + s.width > a.x && s.y < a.y + a.height && s.y + s.height > a.y;
-      });
-      return visible ? s : { width: s.width, height: s.height, maximized: s.maximized };
+      const s = JSON.parse(fs.readFileSync(stateFile(), 'utf8'));
+      const onScreen = screen.getAllDisplays().some(({ workArea: a }) =>
+        s.x < a.x + a.width && s.x + s.width > a.x && s.y < a.y + a.height && s.y + s.height > a.y);
+      return onScreen ? s : { width: s.width, height: s.height, maximized: s.maximized };
     } catch {
-      return { width: 1280, height: 860 };
+      return { width: 1280, height: 880 };
     }
-  }
-  function saveWindowState() {
+  };
+  const saveState = () => {
     if (!win || win.isDestroyed()) return;
-    const b = win.getNormalBounds();
-    try {
-      fs.writeFileSync(stateFile, JSON.stringify({ ...b, maximized: win.isMaximized() }));
-    } catch { /* ignore */ }
-  }
+    try { fs.writeFileSync(stateFile(), JSON.stringify({ ...win.getNormalBounds(), maximized: win.isMaximized() })); } catch { /* ignore */ }
+  };
 
-  // ---------- server ----------
-  async function boot() {
-    try {
-      ({ url: baseUrl } = await startServer({ port: PREFERRED_PORT, dataDir }));
-    } catch (err) {
-      if (err.code !== 'EADDRINUSE') throw err;
-      ({ url: baseUrl } = await startServer({ port: 0, dataDir }));
-    }
-  }
-
-  // ---------- menu actions ----------
-  async function importPdfs() {
-    const res = await dialog.showOpenDialog(win, {
-      title: 'Import sheet music',
-      filters: [{ name: 'PDF', extensions: ['pdf'] }],
-      properties: ['openFile', 'multiSelections'],
-    });
-    if (res.canceled || !res.filePaths.length) return;
-    const fd = new FormData();
-    for (const p of res.filePaths) {
-      fd.append('files', new Blob([fs.readFileSync(p)], { type: 'application/pdf' }), path.basename(p));
-    }
-    const r = await fetch(`${baseUrl}/api/pieces`, { method: 'POST', body: fd });
-    if (!r.ok) {
-      dialog.showErrorBox('Import failed', `The server answered: ${r.status} ${r.statusText}`);
-      return;
-    }
-    await win.loadURL(`${baseUrl}/#/library`);
-  }
-
-  async function backupLibrary() {
-    const stamp = new Date().toISOString().slice(0, 10);
-    const res = await dialog.showSaveDialog(win, {
-      title: 'Back up library',
-      defaultPath: path.join(app.getPath('documents'), `Notenapp-Backup-${stamp}`),
-      buttonLabel: 'Create backup folder',
-    });
-    if (res.canceled || !res.filePath) return;
-    if (fs.existsSync(res.filePath)) {
-      dialog.showErrorBox('Backup', 'That folder already exists. Please choose a new name.');
-      return;
-    }
-    fs.cpSync(dataDir, res.filePath, { recursive: true });
-    const open = await dialog.showMessageBox(win, {
-      type: 'info',
-      message: 'Backup created',
-      detail: res.filePath,
-      buttons: ['OK', 'Show folder'],
-    });
-    if (open.response === 1) shell.openPath(res.filePath);
-  }
-
-  async function restoreLibrary() {
-    const res = await dialog.showOpenDialog(win, {
-      title: 'Choose a Notenapp backup folder',
-      properties: ['openDirectory'],
-    });
-    if (res.canceled || !res.filePaths.length) return;
-    const src = res.filePaths[0];
-    if (!fs.existsSync(path.join(src, 'library.json'))) {
-      dialog.showErrorBox('Restore', 'This folder is not a Notenapp backup (library.json is missing).');
-      return;
-    }
-    const ok = await dialog.showMessageBox(win, {
-      type: 'warning',
-      message: 'Replace the current library with this backup?',
-      detail: 'All sheets and concerts currently in the app will be replaced. Notenapp restarts afterwards.',
-      buttons: ['Cancel', 'Replace and restart'],
-      defaultId: 0,
-      cancelId: 0,
-    });
-    if (ok.response !== 1) return;
-    fs.rmSync(dataDir, { recursive: true, force: true });
-    fs.cpSync(src, dataDir, { recursive: true });
-    app.relaunch();
-    app.exit(0);
-  }
+  const send = (action) => win?.webContents.send('menu', action);
 
   function buildMenu() {
-    const template = [
+    Menu.setApplicationMenu(Menu.buildFromTemplate([
       {
         label: 'File',
         submenu: [
-          { label: 'Import PDFs…', accelerator: 'CmdOrCtrl+O', click: importPdfs },
+          { label: 'Import PDFs…', accelerator: 'CmdOrCtrl+O', click: () => send('import') },
+          { label: 'Scan with camera…', click: () => send('scan') },
           { type: 'separator' },
-          { label: 'Back up library…', click: backupLibrary },
-          { label: 'Restore from backup…', click: restoreLibrary },
-          { label: 'Open library folder', click: () => shell.openPath(dataDir) },
+          { label: 'Export backup…', accelerator: 'CmdOrCtrl+S', click: () => send('backup-export') },
+          { label: 'Import backup…', click: () => send('backup-import') },
           { type: 'separator' },
           { role: 'quit', label: 'Exit' },
         ],
@@ -140,8 +121,9 @@ if (!app.requestSingleInstanceLock()) {
       {
         label: 'Go',
         submenu: [
-          { label: 'Library', accelerator: 'CmdOrCtrl+1', click: () => win.loadURL(`${baseUrl}/#/library`) },
-          { label: 'Concerts', accelerator: 'CmdOrCtrl+2', click: () => win.loadURL(`${baseUrl}/#/concerts`) },
+          { label: 'Library', accelerator: 'CmdOrCtrl+1', click: () => send('go:/library') },
+          { label: 'Setlists', accelerator: 'CmdOrCtrl+2', click: () => send('go:/setlists') },
+          { label: 'Settings', accelerator: 'CmdOrCtrl+,', click: () => send('go:/settings') },
         ],
       },
       {
@@ -159,50 +141,30 @@ if (!app.requestSingleInstanceLock()) {
       },
       {
         label: 'Help',
-        submenu: [
-          {
-            label: 'Keyboard shortcuts',
-            click: () => dialog.showMessageBox(win, {
-              type: 'info',
-              message: 'Viewer shortcuts',
-              detail: [
-                '→ ↓ PageDown Space Enter — next page / next piece',
-                '← ↑ PageUp Backspace — previous page',
-                'Home — first page of current piece',
-                'T — one page / two pages / auto',
-                'F — full screen viewer',
-                'Esc — leave viewer',
-                '',
-                'Bluetooth page-turner pedals that send arrow or PageUp/PageDown keys work too.',
-              ].join('\n'),
-            }),
-          },
-          {
-            label: `About ${APP_NAME}`,
-            click: () => dialog.showMessageBox(win, {
-              type: 'info',
-              message: `${APP_NAME} ${app.getVersion()}`,
-              detail: `Sheet music library and concert viewer.\n\nLibrary folder:\n${dataDir}`,
-            }),
-          },
-        ],
+        submenu: [{
+          label: `About ${APP_NAME}`,
+          click: () => dialog.showMessageBox(win, {
+            type: 'info',
+            message: `${APP_NAME} ${app.getVersion()}`,
+            detail: 'Sheet music reader for practice and live performance.\nYour library is stored locally on this computer.',
+          }),
+        }],
       },
-    ];
-    Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+    ]));
   }
 
-  // ---------- window ----------
   function createWindow() {
-    const state = loadWindowState();
+    const state = loadState();
     win = new BrowserWindow({
       ...state,
       minWidth: 640,
       minHeight: 480,
-      backgroundColor: '#f6f4ef',
+      backgroundColor: '#16130f',
       title: APP_NAME,
-      icon: path.join(import.meta.dirname, '..', 'build', 'icon.png'),
+      icon: path.join(ROOT, 'build', 'icon.png'),
       show: false,
       webPreferences: {
+        preload: path.join(import.meta.dirname, 'preload.cjs'),
         contextIsolation: true,
         nodeIntegration: false,
         sandbox: true,
@@ -212,25 +174,22 @@ if (!app.requestSingleInstanceLock()) {
     if (state.maximized) win.maximize();
     win.once('ready-to-show', () => win.show());
 
-    // Keep navigation inside the app; open anything else in the default browser.
-    win.webContents.setWindowOpenHandler(({ url }) => {
-      if (/^https?:/.test(url) && !url.startsWith(baseUrl)) shell.openExternal(url);
-      return { action: 'deny' };
-    });
-    win.webContents.on('will-navigate', (e, url) => {
-      if (!url.startsWith(baseUrl)) e.preventDefault();
-    });
-
-    win.on('close', saveWindowState);
+    const origin = DEV ? DEV_URL : APP_URL;
+    win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith(origin)) e.preventDefault(); });
+    win.on('close', saveState);
     win.on('closed', () => { win = null; });
-    win.loadURL(`${baseUrl}/#/library`);
+    win.loadURL(origin);
   }
 
-  app.whenReady().then(async () => {
-    try {
-      await boot();
-    } catch (err) {
-      dialog.showErrorBox(`${APP_NAME} could not start`, String(err?.stack || err));
+  app.whenReady().then(() => {
+    protocol.handle('app', serveApp);
+    // camera (scan + face gestures), full screen, wake lock: only ever our own pages are loaded
+    const ours = (url) => url.startsWith(APP_URL) || (DEV && url.startsWith(DEV_URL));
+    session.defaultSession.setPermissionRequestHandler((wc, _perm, cb) => cb(ours(wc.getURL())));
+    session.defaultSession.setPermissionCheckHandler((wc) => !!wc && ours(wc.getURL()));
+    if (!DEV && !fs.existsSync(path.join(DIST, 'index.html'))) {
+      dialog.showErrorBox(APP_NAME, 'The app has not been built yet. Run "npm start" (it builds first).');
       app.exit(1);
       return;
     }

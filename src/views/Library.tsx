@@ -1,0 +1,216 @@
+import { useLiveQuery } from 'dexie-react-hooks';
+import { useEffect, useMemo, useState } from 'react';
+import { useImport } from '../App';
+import { db } from '../db/db';
+import { deleteScores } from '../db/repo';
+import { updateSettings, useSettings } from '../db/settings';
+import type { Score } from '../db/types';
+import { desktop, type LegacyInfo } from '../lib/desktop';
+import { migrateLegacy } from '../lib/legacy';
+import { collectFacets, EMPTY_FILTER, filterScores, sortScores, type LibraryFilter } from '../lib/search';
+import { navigate } from '../router';
+import { Icon } from '../ui/Icon';
+import { thumbUrl, useUi } from '../ui/ui';
+import { AddToSetlistModal, BulkEditModal, ScoreMetaModal } from './ScoreModals';
+
+export function Library() {
+  const scores = useLiveQuery(() => db.scores.toArray(), []);
+  const thumbs = useLiveQuery(async () => new Map((await db.thumbs.toArray()).map((t) => [t.scoreId, t.data])), []);
+  const settings = useSettings();
+  const { pickFiles, openScan, busy } = useImport();
+  const { confirm, toast } = useUi();
+  const [filter, setFilter] = useState<LibraryFilter>(EMPTY_FILTER);
+  const [selecting, setSelecting] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [editing, setEditing] = useState<Score | null>(null);
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [addToSetlist, setAddToSetlist] = useState<string[] | null>(null);
+  const [legacy, setLegacy] = useState<LegacyInfo | null>(null);
+  const [migrating, setMigrating] = useState<string | null>(null);
+
+  useEffect(() => { desktop?.legacyInfo().then(setLegacy).catch(() => {}); }, []);
+
+  const facets = useMemo(() => collectFacets(scores ?? []), [scores]);
+  const shown = useMemo(
+    () => sortScores(filterScores(scores ?? [], filter), settings.librarySort),
+    [scores, filter, settings.librarySort],
+  );
+
+  const toggleSel = (id: string) => setSelected((s) => {
+    const n = new Set(s);
+    if (n.has(id)) n.delete(id); else n.add(id);
+    return n;
+  });
+  const endSelect = () => { setSelecting(false); setSelected(new Set()); };
+
+  const open = (s: Score) => (selecting ? toggleSel(s.id) : navigate(`/read/score/${s.id}`));
+
+  const removeSelected = async () => {
+    const ids = [...selected];
+    const ok = await confirm({
+      title: `Delete ${ids.length} score${ids.length > 1 ? 's' : ''}?`,
+      message: 'The PDFs, their annotations and jump links will be deleted and removed from all setlists. This cannot be undone.',
+      ok: 'Delete', danger: true,
+    });
+    if (!ok) return;
+    await deleteScores(ids);
+    toast(`Deleted ${ids.length} score(s)`);
+    endSelect();
+  };
+
+  const runMigration = async () => {
+    setMigrating('Importing…');
+    try {
+      const r = await migrateLegacy((d, t) => setMigrating(`Importing ${d} / ${t}…`));
+      if (r) toast(`Imported ${r.scores} scores and ${r.setlists} setlists from Notenapp`);
+      setLegacy(null);
+    } catch (e) {
+      toast(`Import failed: ${(e as Error).message}`, { error: true });
+    } finally {
+      setMigrating(null);
+    }
+  };
+
+  const chip = (label: string, count: number, on: boolean, onClick: () => void) => (
+    <button key={label} className={`chip${on ? ' on' : ''}`} aria-pressed={on} onClick={onClick}>
+      {label} <span className="count">{count}</span>
+    </button>
+  );
+
+  if (!scores) return <main className="page" />;
+
+  return (
+    <main className="page">
+      <div className="row" style={{ marginBottom: 8 }}>
+        <h1 style={{ margin: 0 }}>Library</h1>
+        <span className="muted">{scores.length} score{scores.length === 1 ? '' : 's'}</span>
+        <span className="spacer" />
+        <button className="btn" onClick={openScan}><Icon name="camera" />Scan</button>
+        <button className="btn primary" onClick={pickFiles} disabled={!!busy}><Icon name="upload" />Import PDFs</button>
+      </div>
+
+      {legacy && legacy.pieces > 0 && (
+        <div className="banner">
+          <span>Found your old <b>Notenapp</b> library: {legacy.pieces} piece(s), {legacy.concerts} concert(s).</span>
+          <span className="spacer" />
+          <button className="btn primary" disabled={!!migrating} onClick={runMigration}>{migrating ?? 'Import into Stage'}</button>
+          <button className="btn ghost" disabled={!!migrating} onClick={async () => { await desktop?.legacyDone(); setLegacy(null); }}>Dismiss</button>
+        </div>
+      )}
+
+      {scores.length === 0 ? (
+        <div className="card empty">
+          <p style={{ fontSize: '1.15rem', margin: '0 0 8px' }}><b>Your library is empty</b></p>
+          <p>Drop PDF files anywhere on this page, use <b>Import PDFs</b>, or <b>Scan</b> paper sheets with the camera.</p>
+          <div className="row" style={{ justifyContent: 'center' }}>
+            <button className="btn primary" onClick={pickFiles}><Icon name="upload" />Import PDFs</button>
+          </div>
+        </div>
+      ) : (
+        <>
+          <div className="toolbar">
+            <label className="search">
+              <Icon name="search" />
+              <span className="sr-only">Search</span>
+              <input className="input" type="search" placeholder="Search title, composer, tags, key…" value={filter.query}
+                onChange={(e) => setFilter({ ...filter, query: e.target.value })} />
+            </label>
+            <select className="input" style={{ width: 'auto' }} aria-label="Sort by" value={settings.librarySort}
+              onChange={(e) => updateSettings({ librarySort: e.target.value as any })}>
+              <option value="title">Title</option>
+              <option value="composer">Composer</option>
+              <option value="lastPlayed">Recently played</option>
+              <option value="added">Recently added</option>
+            </select>
+            <div className="segmented" role="radiogroup" aria-label="View">
+              <button role="radio" aria-checked={settings.libraryView === 'grid'} className={settings.libraryView === 'grid' ? 'on' : ''}
+                onClick={() => updateSettings({ libraryView: 'grid' })} title="Grid"><Icon name="grid" /></button>
+              <button role="radio" aria-checked={settings.libraryView === 'list'} className={settings.libraryView === 'list' ? 'on' : ''}
+                onClick={() => updateSettings({ libraryView: 'list' })} title="List"><Icon name="list" /></button>
+            </div>
+            <button className={`btn${selecting ? ' active' : ''}`} onClick={() => (selecting ? endSelect() : setSelecting(true))}>
+              <Icon name="select" />{selecting ? 'Done' : 'Select'}
+            </button>
+          </div>
+
+          {(facets.tags.length > 0 || facets.genres.length > 0 || facets.keys.length > 0) && (
+            <div className="chips">
+              {facets.tags.length > 0 && <span className="chip-label">Tags</span>}
+              {facets.tags.map(([t, n]) => chip(t, n, filter.tags.includes(t), () => setFilter({
+                ...filter, tags: filter.tags.includes(t) ? filter.tags.filter((x) => x !== t) : [...filter.tags, t],
+              })))}
+              {facets.genres.length > 0 && <span className="chip-label">Genre</span>}
+              {facets.genres.map(([g, n]) => chip(g, n, filter.genre === g, () => setFilter({ ...filter, genre: filter.genre === g ? null : g })))}
+              {facets.keys.length > 0 && <span className="chip-label">Key</span>}
+              {facets.keys.map(([k, n]) => chip(k, n, filter.key === k, () => setFilter({ ...filter, key: filter.key === k ? null : k })))}
+              {(filter.tags.length > 0 || filter.genre || filter.key) && (
+                <button className="chip" onClick={() => setFilter({ ...EMPTY_FILTER, query: filter.query })}><Icon name="close" size={14} />Clear</button>
+              )}
+            </div>
+          )}
+
+          {shown.length === 0 && <div className="empty">No scores match.</div>}
+
+          {settings.libraryView === 'grid' ? (
+            <div className="score-grid">
+              {shown.map((s) => (
+                <div key={s.id} className={`score-card${selected.has(s.id) ? ' selected' : ''}`} data-testid="score-card"
+                  role="button" tabIndex={0} aria-label={`${s.title}${s.composer ? ` by ${s.composer}` : ''}`}
+                  onClick={() => open(s)} onKeyDown={(e) => { if (e.key === 'Enter') open(s); }}>
+                  <div className="thumb">
+                    {thumbs?.get(s.id) ? <img src={thumbUrl(s.id, thumbs.get(s.id))} alt="" loading="lazy" /> : <Icon name="library" size={40} />}
+                  </div>
+                  {selecting && <div className="check">{selected.has(s.id) && <Icon name="check" size={16} />}</div>}
+                  {!selecting && (
+                    <div className="card-actions">
+                      <button className="btn small icon" aria-label={`Edit details of ${s.title}`}
+                        onClick={(e) => { e.stopPropagation(); setEditing(s); }}><Icon name="edit" size={16} /></button>
+                    </div>
+                  )}
+                  <div>
+                    <div className="t">{s.title}</div>
+                    <div className="c">{[s.composer, s.key].filter(Boolean).join(' · ') || ' '}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="score-list">
+              {shown.map((s) => (
+                <div key={s.id} className={`score-row${selected.has(s.id) ? ' selected' : ''}`} data-testid="score-card"
+                  role="button" tabIndex={0} onClick={() => open(s)} onKeyDown={(e) => { if (e.key === 'Enter') open(s); }}>
+                  {selecting && <input type="checkbox" checked={selected.has(s.id)} readOnly aria-label={`Select ${s.title}`} />}
+                  <div className="mini">{thumbs?.get(s.id) && <img src={thumbUrl(s.id, thumbs.get(s.id))} alt="" loading="lazy" />}</div>
+                  <div className="info">
+                    <div className="t">{s.title}</div>
+                    <div className="c">{[s.composer, s.genre, s.key, s.instrument, `${s.pageCount} p.`].filter(Boolean).join(' · ')}</div>
+                    <div>{s.tags.map((t) => <span key={t} className="tag">{t}</span>)}</div>
+                  </div>
+                  {!selecting && (
+                    <button className="btn small icon ghost" aria-label={`Edit details of ${s.title}`}
+                      onClick={(e) => { e.stopPropagation(); setEditing(s); }}><Icon name="edit" size={16} /></button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+
+      {selecting && (
+        <div className="bulkbar" role="toolbar" aria-label="Selection">
+          <b>{selected.size} selected</b>
+          <button className="btn small" onClick={() => setSelected(new Set(shown.map((s) => s.id)))}>All</button>
+          <button className="btn small" disabled={!selected.size} onClick={() => setBulkOpen(true)}><Icon name="edit" size={16} />Edit</button>
+          <button className="btn small" disabled={!selected.size} onClick={() => setAddToSetlist([...selected])}><Icon name="setlist" size={16} />Add to setlist</button>
+          <button className="btn small danger" disabled={!selected.size} onClick={removeSelected}><Icon name="trash" size={16} />Delete</button>
+          <button className="btn small ghost" onClick={endSelect}>Cancel</button>
+        </div>
+      )}
+
+      {editing && <ScoreMetaModal score={editing} onClose={() => setEditing(null)} />}
+      {bulkOpen && <BulkEditModal ids={[...selected]} onClose={() => setBulkOpen(false)} onDone={endSelect} />}
+      {addToSetlist && <AddToSetlistModal scoreIds={addToSetlist} onClose={() => setAddToSetlist(null)} onDone={endSelect} />}
+    </main>
+  );
+}

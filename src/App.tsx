@@ -1,0 +1,188 @@
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { useSettings } from './db/settings';
+import { downloadBlob, exportBackup, importBackup } from './lib/backup';
+import { desktop } from './lib/desktop';
+import { importInbox, importPdfs, type ImportSource } from './lib/import';
+import { navigate, useRoute } from './router';
+import { Icon } from './ui/Icon';
+import { useUi } from './ui/ui';
+import { Library } from './views/Library';
+import { Reader } from './reader/Reader';
+import { Setlists } from './views/Setlists';
+import { SetlistEditor } from './views/SetlistEditor';
+import { SettingsView } from './views/Settings';
+import { ScanDialog } from './views/ScanDialog';
+
+interface ImportApi {
+  pickFiles: () => void;
+  importFiles: (sources: ImportSource[]) => Promise<void>;
+  openScan: () => void;
+  exportLibrary: () => Promise<void>;
+  pickBackup: () => void;
+  busy: string | null;
+}
+const ImportCtx = createContext<ImportApi | null>(null);
+export const useImport = () => useContext(ImportCtx)!;
+
+export function App() {
+  const route = useRoute();
+  const settings = useSettings();
+  const { toast, confirm } = useUi();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const backupRef = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const [scanOpen, setScanOpen] = useState(false);
+
+  // dark UI whenever night mode is on
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', settings.nightMode !== 'off');
+  }, [settings.nightMode]);
+
+  const importFiles = useCallback(async (sources: ImportSource[]) => {
+    if (!sources.length) return;
+    setBusy(`Importing 0 / ${sources.length}…`);
+    try {
+      const res = await importPdfs(sources, {}, (d, t) => setBusy(`Importing ${d} / ${t}…`));
+      if (res.imported.length) toast(`Imported ${res.imported.length} score${res.imported.length > 1 ? 's' : ''}`);
+      for (const f of res.failed) toast(`${f.name}: ${f.reason}`, { error: true, ms: 6000 });
+    } finally {
+      setBusy(null);
+    }
+  }, [toast]);
+
+  const exportLibrary = useCallback(async () => {
+    setBusy('Creating backup…');
+    try {
+      const blob = await exportBackup();
+      downloadBlob(blob, `Stage-Backup-${new Date().toISOString().slice(0, 10)}.zip`);
+    } catch (e) {
+      toast(`Backup failed: ${(e as Error).message}`, { error: true });
+    } finally {
+      setBusy(null);
+    }
+  }, [toast]);
+
+  const restoreBackup = async (file: File) => {
+    const replace = await confirm({
+      title: 'Import backup',
+      message: <>
+        <p><b>Merge</b> adds the backup's scores and setlists to your library (items that already exist are updated).</p>
+        <p><b>Replace</b> deletes your current library first. This cannot be undone.</p>
+      </>,
+      ok: 'Replace library', danger: true, cancel: 'Merge instead',
+    });
+    setBusy('Restoring backup…');
+    try {
+      const r = await importBackup(file, replace ? 'replace' : 'merge');
+      toast(`Restored ${r.scores} scores and ${r.setlists} setlists`);
+    } catch (e) {
+      toast((e as Error).message, { error: true, ms: 6000 });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const api: ImportApi = {
+    pickFiles: () => fileRef.current?.click(),
+    importFiles,
+    openScan: () => setScanOpen(true),
+    exportLibrary,
+    pickBackup: () => backupRef.current?.click(),
+    busy,
+  };
+
+  // files shared into the PWA (Web Share Target) land in the inbox
+  useEffect(() => {
+    importInbox().then((r) => {
+      if (r?.imported.length) toast(`Imported ${r.imported.length} shared score(s)`);
+    });
+    if (location.search.includes('share')) history.replaceState(null, '', location.pathname + location.hash);
+  }, [toast]);
+
+  // desktop menu
+  useEffect(() => desktop?.onMenu((action) => {
+    if (action === 'import') api.pickFiles();
+    else if (action === 'scan') setScanOpen(true);
+    else if (action === 'backup-export') exportLibrary();
+    else if (action === 'backup-import') backupRef.current?.click();
+    else if (action.startsWith('go:')) navigate(action.slice(3));
+  }));
+
+  // drag & drop anywhere (not in the reader)
+  const inReader = route[0] === 'read';
+  useEffect(() => {
+    if (inReader) return;
+    let depth = 0;
+    const hasFiles = (e: DragEvent) => [...(e.dataTransfer?.types ?? [])].includes('Files');
+    const enter = (e: DragEvent) => { if (hasFiles(e)) { depth++; setDragging(true); } };
+    const leave = (e: DragEvent) => { if (hasFiles(e) && --depth <= 0) { depth = 0; setDragging(false); } };
+    const over = (e: DragEvent) => { if (hasFiles(e)) e.preventDefault(); };
+    const drop = (e: DragEvent) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      depth = 0;
+      setDragging(false);
+      const files = [...(e.dataTransfer?.files ?? [])];
+      const zip = files.find((f) => f.name.toLowerCase().endsWith('.zip'));
+      if (zip) { restoreBackup(zip); return; }
+      importFiles(files.filter((f) => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'))
+        .map((f) => ({ name: f.name, data: f })));
+    };
+    window.addEventListener('dragenter', enter);
+    window.addEventListener('dragleave', leave);
+    window.addEventListener('dragover', over);
+    window.addEventListener('drop', drop);
+    return () => {
+      window.removeEventListener('dragenter', enter);
+      window.removeEventListener('dragleave', leave);
+      window.removeEventListener('dragover', over);
+      window.removeEventListener('drop', drop);
+    };
+  });
+
+  let content;
+  const [view, a, b] = route;
+  if (view === 'read' && a === 'score' && b) content = <Reader kind="score" id={b} />;
+  else if (view === 'read' && a === 'setlist' && b) content = <Reader kind="setlist" id={b} entry={Number(route[3]) || 0} />;
+  else if (view === 'setlists') content = <Setlists />;
+  else if (view === 'setlist' && a) content = <SetlistEditor id={a} />;
+  else if (view === 'settings') content = <SettingsView />;
+  else content = <Library />;
+
+  const tab = view === 'setlist' ? 'setlists' : view || 'library';
+
+  return (
+    <ImportCtx.Provider value={api}>
+      {!inReader && (
+        <div className="shell">
+          <nav className="topnav" aria-label="Main">
+            <div className="brand"><img src="icons/icon-192.png" alt="" /><span>Stage</span></div>
+            <a className={`tab${tab === 'library' ? ' active' : ''}`} href="#/library"><Icon name="library" /><span className="label">Library</span></a>
+            <a className={`tab${tab === 'setlists' ? ' active' : ''}`} href="#/setlists"><Icon name="setlist" /><span className="label">Setlists</span></a>
+            <span className="spacer" />
+            {busy && <span className="muted small-text" role="status">{busy}</span>}
+            <a className={`tab${tab === 'settings' ? ' active' : ''}`} href="#/settings" aria-label="Settings"><Icon name="settings" /><span className="label">Settings</span></a>
+          </nav>
+          {content}
+        </div>
+      )}
+      {inReader && content}
+
+      <input ref={fileRef} type="file" accept="application/pdf,.pdf" multiple hidden data-testid="pdf-input"
+        onChange={(e) => {
+          const files = [...(e.target.files ?? [])];
+          e.target.value = '';
+          importFiles(files.map((f) => ({ name: f.name, data: f })));
+        }} />
+      <input ref={backupRef} type="file" accept=".zip,application/zip" hidden data-testid="backup-input"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = '';
+          if (f) restoreBackup(f);
+        }} />
+      {scanOpen && <ScanDialog onClose={() => setScanOpen(false)} />}
+      {dragging && <div className="drop-overlay">Drop PDFs to import</div>}
+    </ImportCtx.Provider>
+  );
+}

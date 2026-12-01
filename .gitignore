@@ -1,10 +1,12 @@
 node_modules/
-data/
 dist/
 release/
+data/
 public/pdfjs/
 public/mediapipe/
 public/models/
+public/icons/
+public/favicon.png
 test-results/
 playwright-report/
 
