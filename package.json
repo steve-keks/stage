@@ -24,9 +24,14 @@
     "test:e2e": "npm run build && playwright test",
     "icon": "electron build/render-icon.js --force-device-scale-factor=1",
     "dist": "npm run build && electron-builder --win nsis --publish never",
-    "dist:portable": "npm run build && electron-builder --win portable --publish never"
+    "dist:portable": "npm run build && electron-builder --win portable --publish never",
+    "android": "npm run build && cap sync android && cd android && ./gradlew assembleDebug && mkdir -p ../release && cp app/build/outputs/apk/debug/app-debug.apk ../release/Stage-Android-$npm_package_version.apk"
   },
   "dependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/core": "^9.0.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/share": "^9.0.2",
     "@mediapipe/tasks-vision": "^1.2.3",
     "dexie": "^4.4.7",
     "dexie-react-hooks": "^4.4.0",
@@ -40,6 +45,7 @@
     "workbox-precaching": "^7.4.1"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.0.0",
     "@playwright/test": "^1.65.2",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",

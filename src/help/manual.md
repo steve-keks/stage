@@ -333,7 +333,7 @@ Your whole library lives only on this computer, so make a backup regularly, and 
 ### Making a backup
 
 1. Go to **Settings → Library backup** and click **Export backup** (or File → Export backup, Ctrl+S).
-2. Choose where to save the file, e.g. a USB stick or a cloud folder. It is named *Stage-Backup-&lt;date&gt;.zip*.
+2. Choose where to save the file, e.g. a USB stick or a cloud folder. It is named *Stage-Backup-&lt;date&gt;.zip*. In the Android app, the share sheet opens instead: save the file to *Files* or Google Drive, or send it, e.g. by email.
 
 ### Restoring a backup
 

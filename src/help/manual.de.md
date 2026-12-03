@@ -333,7 +333,7 @@ Deine ganze Bibliothek liegt nur auf diesem Computer. Erstelle deshalb regelmä�
 ### Sicherung erstellen
 
 1. Gehe zu **Einstellungen → Sicherung der Bibliothek** und klicke auf **Sicherung exportieren** (oder Datei → Sicherung exportieren, Strg+S).
-2. Wähle den Speicherort, z. B. einen USB-Stick oder einen Cloud-Ordner. Die Datei heißt *Stage-Backup-&lt;Datum&gt;.zip*.
+2. Wähle den Speicherort, z. B. einen USB-Stick oder einen Cloud-Ordner. Die Datei heißt *Stage-Backup-&lt;Datum&gt;.zip*. In der Android-App öffnet sich stattdessen das Teilen-Menü: Speichere die Datei in *Dateien* oder Google Drive oder verschicke sie, z. B. per E-Mail.
 
 ### Sicherung wiederherstellen
 

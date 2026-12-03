@@ -1,0 +1,8 @@
+{
+  "appId": "de.notenapp.stage",
+  "appName": "Stage",
+  "webDir": "dist",
+  "android": {
+    "backgroundColor": "#16130f"
+  }
+}

@@ -4,6 +4,7 @@ import { useSettings } from './db/settings';
 import { downloadBlob, exportBackup, importBackup } from './lib/backup';
 import { desktop } from './lib/desktop';
 import { importInbox, importPdfs, type ImportSource } from './lib/import';
+import { isNativeApp, shareFile } from './lib/native';
 import { navigate, useRoute } from './router';
 import { resolveLang, setLang, t, tn, useLang } from './i18n/i18n';
 import { Icon } from './ui/Icon';
@@ -70,7 +71,9 @@ export function App() {
     setBusy(t('Creating backup…'));
     try {
       const blob = await exportBackup();
-      downloadBlob(blob, `Stage-Backup-${new Date().toISOString().slice(0, 10)}.zip`);
+      const name = `Stage-Backup-${new Date().toISOString().slice(0, 10)}.zip`;
+      if (isNativeApp) await shareFile(blob, name, t('Save or send backup'));
+      else downloadBlob(blob, name);
     } catch (e) {
       toast(t('Backup failed: {msg}', { msg: (e as Error).message }), { error: true });
     } finally {

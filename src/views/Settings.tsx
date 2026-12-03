@@ -3,6 +3,7 @@ import { useImport } from '../App';
 import { DEFAULT_SETTINGS, updateSettings, useSettings } from '../db/settings';
 import type { FaceGestureKind, Settings } from '../db/types';
 import { t } from '../i18n/i18n';
+import { isNativeApp } from '../lib/native';
 import { desktop } from '../lib/desktop';
 import type { FaceSample } from '../lib/gesture';
 import { assignKey, keyLabel, removeKey, RESERVED_KEYS, type TurnAction } from '../lib/keys';
@@ -107,7 +108,7 @@ export function SettingsView() {
         <section className="card">
           <h2>{t('About')}</h2>
           <p className="muted" style={{ margin: 0 }}>
-            Stage {__APP_VERSION__} · {desktop ? t('Windows desktop app') : t('web app')} · {t('everything is stored on this device; nothing is uploaded.')}
+            Stage {__APP_VERSION__} · {desktop ? t('Windows desktop app') : isNativeApp ? t('Android app') : t('web app')} · {t('everything is stored on this device; nothing is uploaded.')}
           </p>
           <div className="row" style={{ marginTop: 12 }}>
             <button className="btn" onClick={() => updateSettings({ ...DEFAULT_SETTINGS, language: s.language, librarySort: s.librarySort, libraryView: s.libraryView })}>

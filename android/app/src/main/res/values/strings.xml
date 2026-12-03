@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Stage</string>
+    <string name="title_activity_main">Stage</string>
+    <string name="package_name">de.notenapp.stage</string>
+    <string name="custom_url_scheme">de.notenapp.stage</string>
+</resources>

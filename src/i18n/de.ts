@@ -372,4 +372,6 @@ export const de: Record<string, string> = {
   'This folder is empty. Import PDFs while it is open, or select scores elsewhere and use Move to folder.': 'Dieser Ordner ist leer. Importiere PDFs, während er geöffnet ist, oder wähle woanders Stücke aus und nutze „In Ordner verschieben“.',
   'This folder is empty.': 'Dieser Ordner ist leer.',
   'Add all {n}': 'Alle {n} hinzufügen',
+  'Save or send backup': 'Sicherung speichern oder senden',
+  'Android app': 'Android-App',
 };
