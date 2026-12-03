@@ -275,7 +275,7 @@ export function Reader({ kind, id, entry: initialEntry = 0 }: { kind: 'score' | 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const exit = () => navigate(kind === 'setlist' ? `/setlist/${id}` : '/library');
+  const exit = () => navigate(kind === 'setlist' ? `/setlist/${id}` : score?.folderId ? `/library/${score.folderId}` : '/library');
 
   // keyboard: pedals, shortcuts
   useEffect(() => {

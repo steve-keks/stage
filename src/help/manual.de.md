@@ -8,7 +8,7 @@ Starte Stage über die Verknüpfung auf dem Desktop oder im Startmenü. Die App 
 
 | Bereich | Was du dort machst |
 | --- | --- |
-| Bibliothek | Stücke importieren, finden und ordnen |
+| Bibliothek | Stücke importieren, finden und in Ordnern ordnen |
 | Setlisten | Stücke in Konzertreihenfolge bringen und nacheinander spielen |
 | Hilfe | Dieses Handbuch |
 | Einstellungen | Sprache, Pedaltasten, Touch-Gesten, Anzeige, Gesichtsgesten, Sicherung |
@@ -71,7 +71,7 @@ Beim Spielen sind nur die Noten, die Seitenanzeige (unten rechts) und nach einem
 
 ## Deine Bibliothek
 
-Die Bibliothek zeigt jedes Stück mit einer Vorschau der ersten Seite. Klicke auf ein Stück, um es in der Notenansicht zu öffnen.
+Die Bibliothek zeigt deine Ordner und jedes Stück mit einer Vorschau der ersten Seite. Klicke auf ein Stück, um es in der Notenansicht zu öffnen.
 
 ### PDFs importieren
 
@@ -81,7 +81,7 @@ Wähle einen dieser Wege; du kannst viele Dateien auf einmal importieren:
 - Ziehe PDF-Dateien aus dem Explorer irgendwo auf das Stage-Fenster.
 - Auf Handy oder Tablet mit installierter Web-Version: Teile eine PDF aus einer anderen App mit Stage.
 
-Der Titel wird aus dem Dateinamen übernommen (Unterstriche werden zu Leerzeichen). Dateien, die keine echten PDFs sind, werden mit einer Meldung übersprungen.
+Ist gerade ein Ordner geöffnet, landen die neuen Stücke direkt in diesem Ordner; das gilt auch für Scans. Der Titel wird aus dem Dateinamen übernommen (Unterstriche werden zu Leerzeichen). Dateien, die keine echten PDFs sind, werden mit einer Meldung übersprungen.
 
 ### Papiernoten scannen
 
@@ -99,7 +99,7 @@ Klicke auf den Stift an einem Stück, um seine Details zu bearbeiten: Titel, Kom
 
 ### Stücke finden
 
-- **Suche** durchsucht Titel, Komponist, Tags, Tonart, Genre und Instrument. Jedes eingegebene Wort muss passen; Akzente und Umlaute spielen keine Rolle (*bohmischer* findet *Böhmischer*).
+- **Suche** durchsucht Titel, Komponist, Tags, Tonart, Genre und Instrument, und zwar im geöffneten Ordner und in allen Ordnern darin. Von der obersten Ebene aus durchsuchst du also die ganze Bibliothek. Bei jedem Treffer steht, in welchem Ordner er liegt (📁). Jedes eingegebene Wort muss passen; Akzente und Umlaute spielen keine Rolle (*bohmischer* findet *Böhmischer*).
 - **Filter-Chips** unter der Suchleiste grenzen nach Tag, Genre oder Tonart ein. Mehrere Tags müssen alle zutreffen. **Zurücksetzen** entfernt die Filter.
 - **Sortieren** nach Titel, Komponist, zuletzt gespielt oder zuletzt hinzugefügt.
 - Wechsle mit den beiden Schaltflächen neben der Sortierung zwischen **Raster** (Vorschaubilder) und **Liste**. Stage merkt sich deine Wahl.
@@ -108,9 +108,22 @@ Klicke auf den Stift an einem Stück, um seine Details zu bearbeiten: Titel, Kom
 
 1. Klicke auf **Auswählen** und dann auf die Stücke (oder auf **Alle** in der Leiste unten).
 2. Wähle **Bearbeiten**, um Komponist, Genre, Tonart oder Instrument für alle festzulegen oder Tags hinzuzufügen bzw. zu entfernen. Nur ausgefüllte Felder werden geändert.
-3. Oder wähle **Zur Setliste hinzufügen** oder **Löschen**.
+3. Oder wähle **In Ordner verschieben**, **Zur Setliste hinzufügen** oder **Löschen**.
 
 Löschen fragt nach und kann nicht rückgängig gemacht werden: Die PDF mit ihren Anmerkungen und Sprungmarken wird entfernt, und das Stück verschwindet aus allen Setlisten.
+
+### In Ordnern ordnen
+
+Mit Ordnern sortierst du deine Noten, zum Beispiel nach Ensemble, Anlass oder Besetzung (*Chor › Weihnachten*, *Bigband*). Ordner können weitere Ordner enthalten, so tief du möchtest. Jedes Stück liegt in genau einem Ordner oder auf der obersten Ebene der Bibliothek.
+
+- **Ordner anlegen:** Klicke auf **Neuer Ordner**, gib einen Namen ein und klicke auf **Ordner anlegen**. Der Ordner entsteht in dem Ordner, der gerade geöffnet ist.
+- **Ordner öffnen:** Klicke auf eine Ordnerkachel. Die Pfadleiste darüber (*Bibliothek › Chor › Weihnachten*) zeigt, wo du bist; klicke auf einen Teil davon, um wieder nach oben zu gehen. Jede Kachel zeigt, wie viele Stücke der Ordner samt Unterordnern enthält.
+- **Stücke einsortieren:** Klicke auf **Auswählen**, wähle die Stücke und klicke auf **In Ordner verschieben**. Klicke dich im Fenster zum Zielordner durch und bestätige mit **Nach „…“ verschieben**. Dort kannst du auch gleich einen **Neuen Ordner** anlegen. **In die oberste Ebene verschieben** holt Stücke wieder aus allen Ordnern heraus.
+- **Umbenennen, verschieben, löschen:** Klicke auf den Stift an einer Ordnerkachel. Ein Ordner wird mit allem, was darin liegt, verschoben.
+
+Beim Löschen eines Ordners wird nur der Ordner entfernt: Die Stücke und Unterordner darin rücken eine Ebene nach oben. Es werden dabei nie Stücke gelöscht.
+
+Wenn du ein Stück aus einem Ordner öffnest und die Notenansicht schließt, kehrst du in diesen Ordner zurück. Sicherungen enthalten deine Ordner.
 
 ## Lesen und Blättern
 
@@ -159,7 +172,9 @@ Eine Setliste bringt Stücke in Konzertreihenfolge, damit du ohne Umweg über di
 ### Eine Setliste erstellen
 
 1. Öffne **Setlisten**, gib einen Namen ein (zum Beispiel *Frühjahrskonzert 2027*) und klicke auf **Setliste erstellen**. Der Editor öffnet sich.
-2. Durchsuche rechts unter **Aus der Bibliothek hinzufügen** die Bibliothek und klicke auf ein Stück, um es ans Ende der Reihenfolge zu setzen. Ein Stück kann mehrmals vorkommen (zum Beispiel als Zugabe).
+2. Rechts unter **Aus der Bibliothek hinzufügen** siehst du deine Ordner und Stücke. Klicke auf einen Ordner, um ihn zu öffnen, und über die Pfadleiste wieder zurück. Klicke auf ein Stück, um es ans Ende der Reihenfolge zu setzen. Ein Stück kann mehrmals vorkommen (zum Beispiel als Zugabe).
+   - **Alle … hinzufügen** setzt alle Stücke des geöffneten Ordners (nach Titel sortiert) auf einmal ans Ende.
+   - Die Suche durchsucht den geöffneten Ordner und alle Ordner darin; bei jedem Treffer steht, in welchem Ordner er liegt.
 3. Änderungen werden automatisch gespeichert.
 
 Du kannst Stücke auch in der Bibliothek hinzufügen: **Auswählen**, dann **Zur Setliste hinzufügen**.

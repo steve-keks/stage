@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
 // Hash routes:
-//   #/library  #/setlists  #/setlist/:id  #/settings
+//   #/library  #/library/:folderId  #/setlists  #/setlist/:id  #/settings
 //   #/read/score/:id   #/read/setlist/:id/:entryIndex
 
 const parse = () => location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);

@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { db } from './db/db';
 import { useSettings } from './db/settings';
 import { downloadBlob, exportBackup, importBackup } from './lib/backup';
 import { desktop } from './lib/desktop';
@@ -50,17 +51,20 @@ export function App() {
     document.documentElement.classList.toggle('dark', settings.nightMode !== 'off');
   }, [settings.nightMode]);
 
+  // imports land in the library folder currently open (root everywhere else)
+  const folderId = (route[0] === 'library' && route[1]) || null;
   const importFiles = useCallback(async (sources: ImportSource[]) => {
     if (!sources.length) return;
     setBusy(t('Importing {d} / {n}…', { d: 0, n: sources.length }));
     try {
-      const res = await importPdfs(sources, {}, (d, n) => setBusy(t('Importing {d} / {n}…', { d, n })));
+      const target = folderId && (await db.folders.get(folderId)) ? folderId : null;
+      const res = await importPdfs(sources, { folderId: target }, (d, n) => setBusy(t('Importing {d} / {n}…', { d, n })));
       if (res.imported.length) toast(tn(res.imported.length, 'Imported {n} score', 'Imported {n} scores'));
       for (const f of res.failed) toast(`${f.name}: ${f.reason}`, { error: true, ms: 6000 });
     } finally {
       setBusy(null);
     }
-  }, [toast]);
+  }, [toast, folderId]);
 
   const exportLibrary = useCallback(async () => {
     setBusy(t('Creating backup…'));
@@ -169,7 +173,7 @@ export function App() {
   else if (view === 'setlist' && a) content = <SetlistEditor id={a} />;
   else if (view === 'settings') content = <SettingsView />;
   else if (view === 'help') content = <Help />;
-  else content = <Library />;
+  else content = <Library folderId={view === 'library' ? a ?? null : null} />;
 
   const tab = view === 'setlist' ? 'setlists' : view || 'library';
 

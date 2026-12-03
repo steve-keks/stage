@@ -22,7 +22,7 @@ export interface ImportResult { imported: Score[]; failed: { name: string; reaso
 
 export async function importPdfs(
   sources: ImportSource[],
-  meta: Partial<Pick<Score, 'title' | 'composer' | 'tags'>> = {},
+  meta: Partial<Pick<Score, 'title' | 'composer' | 'tags' | 'folderId'>> = {},
   onProgress?: (done: number, total: number) => void,
 ): Promise<ImportResult> {
   const imported: Score[] = [];
@@ -50,6 +50,7 @@ export async function importPdfs(
         createdAt: now,
         updatedAt: now,
         lastPlayedAt: null,
+        folderId: meta.folderId ?? null,
       };
       const pdf = new Blob([buf], { type: 'application/pdf' });
       await db.transaction('rw', db.scores, db.blobs, db.thumbs, async () => {

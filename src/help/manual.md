@@ -8,7 +8,7 @@ Start Stage from its desktop or Start menu shortcut. It opens on your **Library*
 
 | Screen | What you do there |
 | --- | --- |
-| Library | Import, find and organise your scores |
+| Library | Import, find and organise scores in folders |
 | Setlists | Put scores in concert order and play them one after another |
 | Help | This manual |
 | Settings | Language, pedal keys, touch gestures, display defaults, face gestures, backup |
@@ -71,7 +71,7 @@ In performance mode only the music, the page indicator (bottom right) and, after
 
 ## Your library
 
-The Library shows every score with a thumbnail of its first page. Click a score to open it in the reader.
+The Library shows your folders and every score with a thumbnail of its first page. Click a score to open it in the reader.
 
 ### Importing PDFs
 
@@ -81,7 +81,7 @@ Use any of these; you can import many files at once:
 - Drag PDF files from Explorer anywhere onto the Stage window.
 - On a phone or tablet with the installed web version: share a PDF to Stage from another app.
 
-The title is taken from the file name (underscores become spaces). Files that aren't real PDFs are skipped with a message.
+If a folder is open, new scores go straight into it; this also applies to scans. The title is taken from the file name (underscores become spaces). Files that aren't real PDFs are skipped with a message.
 
 ### Scanning paper sheets
 
@@ -99,7 +99,7 @@ Click the pencil on a score to edit its details: title, composer, genre, key, in
 
 ### Finding scores
 
-- **Search** matches title, composer, tags, key, genre and instrument. Every word you type must match; accents don't matter (*bohmischer* finds *Böhmischer*).
+- **Search** matches title, composer, tags, key, genre and instrument, in the open folder and every folder inside it. From the top level you search the whole library. Each hit shows which folder it is in (📁). Every word you type must match; accents don't matter (*bohmischer* finds *Böhmischer*).
 - **Filter chips** under the search bar narrow by tag, genre or key. Several tags must all apply. **Clear** removes the filters.
 - **Sort** by title, composer, recently played or recently added.
 - Switch between **grid** (thumbnails) and **list** view with the two buttons next to Sort. Stage remembers your choice.
@@ -108,9 +108,22 @@ Click the pencil on a score to edit its details: title, composer, genre, key, in
 
 1. Click **Select**, then click the scores (or **All** in the bar at the bottom).
 2. Choose **Edit** to set composer, genre, key or instrument, or to add or remove tags, for all of them. Only fields you fill in are changed.
-3. Or choose **Add to setlist**, or **Delete**.
+3. Or choose **Move to folder**, **Add to setlist**, or **Delete**.
 
 Deleting asks for confirmation and cannot be undone: the PDF, its annotations and jump links are removed, and the score disappears from every setlist.
+
+### Organising scores in folders
+
+Folders let you sort your music, for example by ensemble, occasion or line-up (*Choir › Christmas*, *Big band*). Folders can contain more folders, as deep as you like. Every score lives in exactly one folder or at the top level of the library.
+
+- **Create a folder:** click **New folder**, type a name and click **Create folder**. The folder is created inside the folder that is currently open.
+- **Open a folder:** click a folder tile. The path above it (*Library › Choir › Christmas*) shows where you are; click any part of it to go back up. Each tile shows how many scores the folder and its subfolders contain.
+- **File scores:** click **Select**, pick the scores and click **Move to folder**. Click your way to the target folder and confirm with **Move into “…”**. You can also create a **New folder** there. **Move to library root** takes scores out of all folders again.
+- **Rename, move, delete:** click the pencil on a folder tile. A folder moves together with everything in it.
+
+Deleting a folder removes only the folder: the scores and subfolders inside it move up one level. No score is ever deleted this way.
+
+If you open a score from a folder and close the reader, you return to that folder. Backups include your folders.
 
 ## Reading and turning pages
 
@@ -159,7 +172,9 @@ A setlist puts scores in concert order so you can play straight through without 
 ### Creating a setlist
 
 1. Open **Setlists**, type a name (for example *Spring concert 2027*) and click **Create setlist**. The editor opens.
-2. On the right, search the library and click a score to add it to the end of the running order. A score can be added more than once (for example a reprise).
+2. On the right, under **Add from library**, you see your folders and scores. Click a folder to open it, and the path above the list to go back. Click a score to add it to the end of the running order. A score can be added more than once (for example a reprise).
+   - **Add all …** adds every score in the open folder (sorted by title) to the end at once.
+   - Search covers the open folder and every folder inside it; each hit shows which folder it is in.
 3. Changes are saved automatically.
 
 You can also add scores from the Library: **Select** them, then **Add to setlist**.

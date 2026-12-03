@@ -1,6 +1,7 @@
 import { db, newId } from './db';
 import { t } from '../i18n/i18n';
-import type { Annotation, JumpLink, Layer, Score, Setlist, SetlistEntry } from './types';
+import { canMoveFolder, folderMap } from '../lib/folders';
+import type { Annotation, Folder, JumpLink, Layer, Score, Setlist, SetlistEntry } from './types';
 
 // ---------------- scores ----------------
 
@@ -51,6 +52,44 @@ export async function deleteScores(ids: string[]) {
 
 export async function markPlayed(scoreId: string) {
   await db.scores.update(scoreId, { lastPlayedAt: Date.now() });
+}
+
+// ---------------- folders ----------------
+
+export async function createFolder(name: string, parentId: string | null): Promise<Folder> {
+  const now = Date.now();
+  const folder: Folder = { id: newId(), name: name.trim() || t('New folder'), parentId, createdAt: now, updatedAt: now };
+  await db.folders.add(folder);
+  return folder;
+}
+
+export async function renameFolder(id: string, name: string) {
+  if (name.trim()) await db.folders.update(id, { name: name.trim(), updatedAt: Date.now() });
+}
+
+/** Moves a folder (with everything in it) under `parentId`; refuses to move it into itself. */
+export async function moveFolder(id: string, parentId: string | null) {
+  await db.transaction('rw', db.folders, async () => {
+    if (!canMoveFolder(folderMap(await db.folders.toArray()), id, parentId)) return;
+    await db.folders.update(id, { parentId, updatedAt: Date.now() });
+  });
+}
+
+/** Deletes a folder. Its scores and subfolders move up to the parent folder; no score is deleted. */
+export async function deleteFolder(id: string) {
+  await db.transaction('rw', db.folders, db.scores, async () => {
+    const folder = await db.folders.get(id);
+    if (!folder) return;
+    const parentId = folder.parentId ?? null;
+    const now = Date.now();
+    await db.folders.where('parentId').equals(id).modify({ parentId, updatedAt: now });
+    await db.scores.filter((s) => s.folderId === id).modify({ folderId: parentId, updatedAt: now });
+    await db.folders.delete(id);
+  });
+}
+
+export async function moveScoresToFolder(ids: string[], folderId: string | null) {
+  await db.scores.where('id').anyOf(ids).modify({ folderId, updatedAt: Date.now() });
 }
 
 // ---------------- setlists ----------------

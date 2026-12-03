@@ -1,6 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie';
 import type {
-  Annotation, InboxItem, JumpLink, Layer, Score, Settings, Setlist, StoredBlob, Thumbnail,
+  Annotation, Folder, InboxItem, JumpLink, Layer, Score, Settings, Setlist, StoredBlob, Thumbnail,
 } from './types';
 
 export class StageDB extends Dexie {
@@ -13,6 +13,7 @@ export class StageDB extends Dexie {
   setlists!: EntityTable<Setlist, 'id'>;
   settings!: EntityTable<Settings, 'id'>;
   inbox!: EntityTable<InboxItem, 'id'>;
+  folders!: EntityTable<Folder, 'id'>;
 
   constructor(name = 'stage') {
     super(name);
@@ -26,6 +27,10 @@ export class StageDB extends Dexie {
       setlists: 'id, name, updatedAt',
       settings: 'id',
       inbox: 'id',
+    });
+    // v2: folders. Scores without folderId stay at the library root, so no data migration is needed.
+    this.version(2).stores({
+      folders: 'id, parentId, name',
     });
   }
 }

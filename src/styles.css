@@ -168,6 +168,31 @@ textarea.input { min-height: 80px; resize: vertical; }
 .score-row .info { flex: 1; min-width: 0; }
 .score-row .t { font-weight: 650; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .score-row .c { font-size: .85rem; color: var(--muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* ---- folders ---- */
+.breadcrumb { display: flex; align-items: center; flex-wrap: wrap; gap: 2px; min-width: 0; margin-bottom: 12px; font-size: .95rem; }
+.breadcrumb .crumb { display: inline-flex; align-items: center; gap: 2px; color: var(--muted); }
+.breadcrumb b { color: var(--text); }
+.link-btn { background: none; border: 0; padding: 4px 6px; border-radius: 6px; color: var(--accent); font: inherit; cursor: pointer; }
+.link-btn:hover { background: var(--accent-soft); }
+.folder-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; margin-bottom: 18px; }
+.folder-tile {
+  display: flex; align-items: center; gap: 10px; padding: 10px 8px 10px 12px; min-height: var(--tap);
+  background: var(--surface); border: 1px solid var(--border); border-radius: 10px; cursor: pointer; color: var(--accent);
+}
+.folder-tile:hover, .folder-tile:focus-visible { border-color: var(--accent); }
+.folder-tile .info { flex: 1; min-width: 0; color: var(--text); }
+.folder-tile .t { font-weight: 650; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.folder-tile .c { font-size: .85rem; color: var(--muted); }
+.score-row.folder-row { color: var(--accent); }
+.score-row.folder-row .info { color: var(--text); }
+.folder-browser { display: flex; flex-direction: column; gap: 4px; max-height: 45vh; overflow: auto; }
+.folder-browser .folder-row {
+  display: flex; align-items: center; gap: 10px; padding: 10px; min-height: var(--tap); text-align: left;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 10px; cursor: pointer; color: var(--accent); font: inherit;
+}
+.folder-browser .folder-row .name { flex: 1; color: var(--text); font-weight: 600; }
+.folder-browser .folder-row:hover { border-color: var(--accent); }
+
 .tag { display: inline-block; font-size: .75rem; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); color: var(--muted); margin-right: 4px; }
 
 .bulkbar {

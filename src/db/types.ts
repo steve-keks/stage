@@ -26,6 +26,17 @@ export interface Score {
   createdAt: number;
   updatedAt: number;
   lastPlayedAt: number | null;
+  /** folder the score lives in; missing/null (or a deleted folder) = library root */
+  folderId?: string | null;
+}
+
+export interface Folder {
+  id: string;
+  name: string;
+  /** null = top level of the library */
+  parentId: string | null;
+  createdAt: number;
+  updatedAt: number;
 }
 
 export interface StoredBlob { id: string; data: Blob }

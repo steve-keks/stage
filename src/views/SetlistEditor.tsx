@@ -3,7 +3,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { db } from '../db/db';
 import { moveItem, newEntry, saveSetlist } from '../db/repo';
 import type { Score, Setlist, SetlistEntry } from '../db/types';
+import { childFolders, folderCounts, pathLabel, scoreFolder, scoresIn } from '../lib/folders';
 import { filterScores, EMPTY_FILTER, sortScores } from '../lib/search';
+import { Breadcrumb, useFolders } from './Folders';
 import { navigate } from '../router';
 import { Icon } from '../ui/Icon';
 import { t, tn } from '../i18n/i18n';
@@ -13,6 +15,8 @@ export function SetlistEditor({ id }: { id: string }) {
   const scores = useLiveQuery(() => db.scores.toArray(), []);
   const [sl, setSl] = useState<Setlist | null>(null);
   const [query, setQuery] = useState('');
+  const folders = useFolders();
+  const [browse, setBrowse] = useState<string | null>(null);
   const [drag, setDrag] = useState<{ index: number; dy: number } | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{ index: number; startY: number } | null>(null);
@@ -21,12 +25,25 @@ export function SetlistEditor({ id }: { id: string }) {
   useEffect(() => { if (stored && !sl) setSl(stored); }, [stored, sl]);
 
   const byId = useMemo(() => new Map((scores ?? []).map((s) => [s.id, s])), [scores]);
-  const picker = useMemo(
-    () => sortScores(filterScores(scores ?? [], { ...EMPTY_FILTER, query }), 'title'),
-    [scores, query],
-  );
+  // picker: browse folder by folder; a search covers the open folder and all folders below it
+  const folder = browse && folders?.has(browse) ? browse : null;
+  const searching = !!query.trim();
+  const picker = useMemo(() => {
+    if (!folders) return [];
+    const scope = scoresIn(scores ?? [], folders, folder, searching);
+    return sortScores(searching ? filterScores(scope, { ...EMPTY_FILTER, query }) : scope, 'title');
+  }, [scores, folders, folder, query, searching]);
+  const subfolders = useMemo(() => (folders && !searching ? childFolders(folders, folder) : []), [folders, folder, searching]);
+  const counts = useMemo(() => (folders ? folderCounts(scores ?? [], folders) : new Map<string, number>()), [scores, folders]);
+  const hitPath = (s: Score) => {
+    if (!searching || !folders) return '';
+    const f = scoreFolder(s, folders);
+    if (!f || f === folder) return '';
+    const full = pathLabel(folders, f);
+    return folder ? full.slice(pathLabel(folders, folder).length + 3) : full;
+  };
 
-  if (stored === undefined || !scores) return <main className="page" />;
+  if (stored === undefined || !scores || !folders) return <main className="page" />;
   if (stored === null) return <main className="page"><p>{t('Setlist not found.')} <a href="#/setlists">{t('Back')}</a></p></main>;
   if (!sl) return <main className="page" />;
 
@@ -107,7 +124,28 @@ export function SetlistEditor({ id }: { id: string }) {
           <h2>{t('Add from library')}</h2>
           <input className="input" type="search" placeholder={t('Search…')} aria-label={t('Search library')} value={query}
             onChange={(e) => setQuery(e.target.value)} style={{ marginBottom: 8 }} />
+          <div className="row" style={{ marginBottom: 8, flexWrap: 'nowrap' }}>
+            <Breadcrumb folders={folders} current={folder} onOpen={(id) => setBrowse(id)} />
+            <span className="spacer" />
+            {!searching && picker.length > 1 && (
+              <button className="btn small" onClick={() => setEntries([...sl.entries, ...picker.map((s) => newEntry(s.id))])}>
+                <Icon name="plus" size={16} />{t('Add all {n}', { n: picker.length })}
+              </button>
+            )}
+          </div>
           <div className="picker">
+            {subfolders.map((f) => (
+              <div key={f.id} className="score-row folder-row" data-testid="picker-folder" role="button" tabIndex={0}
+                aria-label={t('Open folder {name}', { name: f.name })}
+                onClick={() => setBrowse(f.id)} onKeyDown={(ev) => { if (ev.key === 'Enter') setBrowse(f.id); }}>
+                <Icon name="folder" size={22} />
+                <div className="info">
+                  <div className="t">{f.name}</div>
+                  <div className="c">{tn(counts.get(f.id) ?? 0, '{n} score', '{n} scores')}</div>
+                </div>
+                <Icon name="next" size={18} />
+              </div>
+            ))}
             {picker.map((s) => {
               const count = sl.entries.filter((e) => e.scoreId === s.id).length;
               return (
@@ -115,13 +153,15 @@ export function SetlistEditor({ id }: { id: string }) {
                   onKeyDown={(ev) => { if (ev.key === 'Enter') setEntries([...sl.entries, newEntry(s.id)]); }}>
                   <div className="info">
                     <div className="t">{s.title}</div>
-                    <div className="c">{[s.composer, count ? t('✓ {n}× in setlist', { n: count }) : ''].filter(Boolean).join(' · ') || ' '}</div>
+                    <div className="c">{[hitPath(s) && `📁 ${hitPath(s)}`, s.composer, count ? t('✓ {n}× in setlist', { n: count }) : ''].filter(Boolean).join(' · ') || ' '}</div>
                   </div>
                   <span className="btn small" aria-hidden><Icon name="plus" size={16} />{t('Add')}</span>
                 </div>
               );
             })}
-            {!picker.length && <div className="empty">{scores.length ? t('No matches.') : t('Your library is empty.')}</div>}
+            {!picker.length && !subfolders.length && (
+              <div className="empty">{!scores.length ? t('Your library is empty.') : searching ? t('No matches.') : t('This folder is empty.')}</div>
+            )}
           </div>
         </section>
       </div>
